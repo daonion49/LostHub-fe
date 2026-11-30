@@ -27,7 +27,8 @@ import losthub.model.PostSearchRequest;
 /**
  * 실제 서버와 HTTPS 로 통신하는 {@link ApiClient}. JDK 내장 {@code java.net.http} 만 쓴다.
  *
- * <p>로그인 뒤의 모든 요청에는 세션 ID 를 헤더로 실어 보낸다(보고서 7쪽 인증 공통 규칙).
+ * <p>
+ * 로그인 뒤의 모든 요청에는 세션 ID 를 헤더로 실어 보낸다(보고서 7쪽 인증 공통 규칙).
  */
 public final class HttpApiClient implements ApiClient {
 
@@ -152,7 +153,8 @@ public final class HttpApiClient implements ApiClient {
 
     @Override
     public Post createPost(PostForm form) throws ApiException {
-        String raw = send(request(Endpoints.POSTS).header("Content-Type", JSON_TYPE).POST(json(postBody(form))).build());
+        String raw = send(
+                request(Endpoints.POSTS).header("Content-Type", JSON_TYPE).POST(json(postBody(form))).build());
         Post created = Post.fromJson(Json.asObject(Json.parse(raw)));
         uploadImages(created.id, form.newImages);
         return form.newImages.isEmpty() ? created : getPost(created.id);
@@ -160,10 +162,22 @@ public final class HttpApiClient implements ApiClient {
 
     @Override
     public Post updatePost(long postId, PostForm form) throws ApiException {
-        // 서버에는 사진 삭제 API 가 없어서, 편집 화면에서 뺀 기존 사진은 서버에서 지워지지 않는다.
-        send(request(Endpoints.post(postId)).header("Content-Type", JSON_TYPE).PUT(json(postBody(form))).build());
+        send(request(Endpoints.post(postId)).header("Content-Type", JSON_TYPE)
+                .PUT(json(postBody(form))).build());
+        // 서버에 있는 사진 중 화면에서 남기지 않은 것만 삭제
+        Post current = getPost(postId);
+        for (String url : current.imageUrls) {
+            if (!form.keptImageUrls.contains(url)) {
+                deleteImage(postId, url);
+            }
+        }
         uploadImages(postId, form.newImages);
         return getPost(postId);
+    }
+
+    private void deleteImage(long postId, String url) throws ApiException {
+        String imageId = url.substring(url.lastIndexOf('/') + 1);
+        send(request(Endpoints.images(postId) + "/" + imageId).DELETE().build());
     }
 
     @Override
@@ -273,7 +287,8 @@ public final class HttpApiClient implements ApiClient {
         for (Object o : itemsOf(Json.parse(raw))) {
             Map<String, Object> item = Json.asObject(o);
             Map<String, Object> room = item.get("room") instanceof Map ? Json.asObject(item.get("room")) : item;
-            Map<String, Object> last = item.get("lastMessage") instanceof Map ? Json.asObject(item.get("lastMessage")) : null;
+            Map<String, Object> last = item.get("lastMessage") instanceof Map ? Json.asObject(item.get("lastMessage"))
+                    : null;
             rooms.add(toRoomInfo(room, last, postCache));
         }
         return rooms;
@@ -281,7 +296,7 @@ public final class HttpApiClient implements ApiClient {
 
     /** 서버의 방 정보(roomId, authorId, inquirerId …)에 글 제목·상대 정보를 채워 화면용으로 만든다. */
     private ChatRoomInfo toRoomInfo(Map<String, Object> room, Map<String, Object> last,
-                                    Map<Long, Post> postCache) throws ApiException {
+            Map<Long, Post> postCache) throws ApiException {
         ChatRoomInfo r = new ChatRoomInfo();
         r.chatRoomId = Json.num(room, "roomId", Json.num(room, "chatRoomId", 0));
         r.postId = Json.num(room, "postId", 0);
@@ -290,6 +305,11 @@ public final class HttpApiClient implements ApiClient {
         long me = Session.currentUserId();
         r.iAmInquirer = inquirerId == me;
         r.otherUserId = r.iAmInquirer ? authorId : inquirerId;
+
+        String otherName = r.iAmInquirer
+                ? Json.str(room, "authorUsername")
+                : Json.str(room, "inquirerUsername");
+        r.otherUsername = otherName != null ? otherName : "알 수 없는 사용자";
         r.createdAt = Json.dateTime(room, "createdAt");
         r.serverReadOnly = Json.bool(room, "readOnly", false);
         try {
@@ -306,7 +326,7 @@ public final class HttpApiClient implements ApiClient {
             if (e.statusCode() != 404) {
                 throw e;
             }
-            r.postDeleted = true;   // 삭제된 글은 상세 조회가 거부된다.
+            r.postDeleted = true; // 삭제된 글은 상세 조회가 거부된다.
         }
         if (last != null) {
             r.lastMessage = Json.str(last, "content");
@@ -322,7 +342,7 @@ public final class HttpApiClient implements ApiClient {
         for (Object o : itemsOf(Json.parse(raw))) {
             messages.add(Message.fromJson(Json.asObject(o)));
         }
-        Collections.reverse(messages);   // 서버는 최신순으로 주므로 오래된 것부터 보이게 뒤집는다.
+        Collections.reverse(messages); // 서버는 최신순으로 주므로 오래된 것부터 보이게 뒤집는다.
         return messages;
     }
 
@@ -460,7 +480,7 @@ public final class HttpApiClient implements ApiClient {
             return Json.asArray(parsed);
         }
         Map<String, Object> m = Json.asObject(parsed);
-        for (String key : new String[] {"items", "data", "content", "posts", "rooms", "messages", "images"}) {
+        for (String key : new String[] { "items", "data", "content", "posts", "rooms", "messages", "images" }) {
             if (m.get(key) instanceof List) {
                 return Json.asArray(m.get(key));
             }
