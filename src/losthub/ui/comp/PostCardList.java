@@ -6,19 +6,18 @@ import java.awt.Dimension;
 import java.util.List;
 import java.util.function.Consumer;
 
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 
 import losthub.model.Post;
 import losthub.ui.Theme;
 
 /**
- * 게시글 카드를 세로로 쌓아 보여 주는 목록.
+ * 게시글 카드를 격자로 보여 주는 목록. Figma 시안의 세로형 카드를 줄바꿈하며 채운다.
  *
  * <p>결과가 없으면 안내 문구를 보여 준다(R-12).
  */
@@ -26,7 +25,7 @@ public final class PostCardList extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    private final JPanel items = new JPanel();
+    private final JPanel items = new JPanel(new WrapLayout(WrapLayout.LEFT, 16, 16));
     private final JScrollPane scroll;
     private final Consumer<Post> onCardClick;
 
@@ -36,8 +35,6 @@ public final class PostCardList extends JPanel {
         setOpaque(false);
 
         items.setOpaque(false);
-        items.setLayout(new BoxLayout(items, BoxLayout.Y_AXIS));
-        items.setBorder(Theme.pad(2, 2, 2, 2));
 
         JPanel holder = new JPanel(new BorderLayout());
         holder.setOpaque(false);
@@ -75,15 +72,11 @@ public final class PostCardList extends JPanel {
             return;
         }
         for (Post p : posts) {
-            PostCard card = new PostCard(p, onCardClick);
-            card.setAlignmentX(Component.LEFT_ALIGNMENT);
-            items.add(card);
-            items.add(Box.createVerticalStrut(10));
+            items.add(new PostCard(p, onCardClick));
         }
         items.revalidate();
         items.repaint();
-        // 배치가 끝난 뒤에 맨 위로 올린다.
-        javax.swing.SwingUtilities.invokeLater(() -> scroll.getVerticalScrollBar().setValue(0));
+        SwingUtilities.invokeLater(() -> scroll.getVerticalScrollBar().setValue(0));
     }
 
     /** 현재 보여 주는 카드 수. */
@@ -103,9 +96,7 @@ public final class PostCardList extends JPanel {
         notice.setFont(Theme.BODY);
         notice.setForeground(color);
         notice.setBorder(Theme.pad(48, 12, 48, 12));
-        notice.setAlignmentX(Component.LEFT_ALIGNMENT);
-        notice.setMaximumSize(new Dimension(Integer.MAX_VALUE, 140));
-        notice.setPreferredSize(new Dimension(600, 140));
+        notice.setPreferredSize(new Dimension(640, 140));
         items.add(notice);
         items.revalidate();
         items.repaint();

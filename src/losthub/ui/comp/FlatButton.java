@@ -25,7 +25,11 @@ public final class FlatButton extends JButton {
         /** 글자만 있는 버튼(링크처럼). */
         GHOST,
         /** 삭제처럼 주의가 필요한 동작. */
-        DANGER
+        DANGER,
+        /** 녹색 상단바 위의 메뉴 글자. */
+        NAV,
+        /** 녹색 상단바 위의 흰 테두리 알약 버튼. */
+        OUTLINE_LIGHT
     }
 
     private final Kind kind;
@@ -57,6 +61,20 @@ public final class FlatButton extends JButton {
         return new FlatButton(text, Kind.DANGER);
     }
 
+    /** 상단바 메뉴(홈·채팅·MY). */
+    public static FlatButton nav(String text) {
+        FlatButton b = new FlatButton(text, Kind.NAV);
+        b.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        return b;
+    }
+
+    /** 상단바의 흰 테두리 버튼(로그아웃). */
+    public static FlatButton outlineLight(String text) {
+        FlatButton b = new FlatButton(text, Kind.OUTLINE_LIGHT);
+        b.setBorder(BorderFactory.createEmptyBorder(7, 16, 7, 16));
+        return b;
+    }
+
     /** 높이를 고정한다(폭은 글자에 맞춘다). */
     public FlatButton withHeight(int height) {
         Dimension d = getPreferredSize();
@@ -78,6 +96,9 @@ public final class FlatButton extends JButton {
                 return Theme.DANGER;
             case SECONDARY:
                 return Theme.TEXT;
+            case NAV:
+            case OUTLINE_LIGHT:
+                return Color.WHITE;
             default:
                 return Theme.PRIMARY;
         }
@@ -109,6 +130,20 @@ public final class FlatButton extends JButton {
                 g2.fillRoundRect(0, 0, w, h, 10, 10);
                 g2.setColor(on ? Theme.DANGER : Theme.BORDER);
                 g2.drawRoundRect(0, 0, w - 1, h - 1, 10, 10);
+                break;
+            case NAV:
+                if (hover && on) {
+                    g2.setColor(new Color(255, 255, 255, 46));
+                    g2.fillRoundRect(0, 0, w, h, 8, 8);
+                }
+                break;
+            case OUTLINE_LIGHT:
+                if (hover && on) {
+                    g2.setColor(new Color(255, 255, 255, 40));
+                    g2.fillRoundRect(0, 0, w, h, h, h);
+                }
+                g2.setColor(new Color(255, 255, 255, 190));
+                g2.drawRoundRect(0, 0, w - 1, h - 1, h, h);
                 break;
             default:
                 if (hover && on) {

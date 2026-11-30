@@ -25,6 +25,7 @@ import losthub.ui.Screen;
 import losthub.ui.Theme;
 import losthub.ui.comp.ChipBar;
 import losthub.ui.comp.FlatButton;
+import losthub.ui.comp.HintTextField;
 import losthub.ui.comp.PostCardList;
 
 /**
@@ -41,6 +42,7 @@ public final class MainScreen implements Screen {
     private final JLabel countLabel = Theme.sub("");
     private final ChipBar<Category> categoryChips;
     private final ChipBar<TypeChoice> typeChips;
+    private final HintTextField search = new HintTextField("물품명·특징·설명으로 검색", 20);
 
     private final PostSearchRequest request = PostSearchRequest.empty();
 
@@ -90,6 +92,16 @@ public final class MainScreen implements Screen {
         FlatButton newPost = FlatButton.primary("글 등록").withHeight(32);
         newPost.addActionListener(e -> nav.showPostForm(PostType.FOUND));
 
+        search.withHeight(36);
+        FlatButton go = FlatButton.primary("검색").withHeight(36);
+        go.addActionListener(e -> nav.showSearch(search.value()));
+        search.addActionListener(e -> nav.showSearch(search.value()));
+
+        JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        searchRow.setOpaque(false);
+        searchRow.add(search);
+        searchRow.add(go);
+
         JPanel titleRow = new JPanel(new BorderLayout());
         titleRow.setOpaque(false);
         JPanel titleLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
@@ -98,11 +110,12 @@ public final class MainScreen implements Screen {
         titleLeft.add(countLabel);
         JPanel titleRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         titleRight.setOpaque(false);
+        titleRight.add(searchRow);
         titleRight.add(refresh);
         titleRight.add(newPost);
         titleRow.add(titleLeft, BorderLayout.WEST);
         titleRow.add(titleRight, BorderLayout.EAST);
-        titleRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        titleRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
 
         JPanel chips = new JPanel();
         chips.setLayout(new BoxLayout(chips, BoxLayout.Y_AXIS));

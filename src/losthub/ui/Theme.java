@@ -18,24 +18,34 @@ import javax.swing.border.Border;
  */
 public final class Theme {
 
-    // 색
-    public static final Color PRIMARY = new Color(0x1F6FEB);
-    public static final Color PRIMARY_DARK = new Color(0x1A5BC4);
-    public static final Color PRIMARY_SOFT = new Color(0xE8F1FE);
-    public static final Color BG = new Color(0xF4F6F8);
+    // 색 — Figma 시안('캠퍼스 분실물 앱 디자인')에서 뽑은 값이다.
+    /** 상단바·주요 버튼·습득물 배지에 쓰는 기본 녹색. */
+    public static final Color PRIMARY = new Color(0x476A32);
+    public static final Color PRIMARY_DARK = new Color(0x3A5728);
+    /** 사진 영역과 '진행 중' 배지에 쓰는 연올리브. */
+    public static final Color OLIVE = new Color(0xE4E1B6);
+    /** 올리브 위에 올리는 글자색. */
+    public static final Color OLIVE_TEXT = new Color(0x41531F);
+    /** 사진이 없을 때 자리글자 색. */
+    public static final Color OLIVE_FAINT = new Color(0x899766);
+    /** 연한 강조 배경(선택된 항목 등). */
+    public static final Color PRIMARY_SOFT = new Color(0xEDF0DC);
+
+    /** 화면 배경 크림색. */
+    public static final Color BG = new Color(0xFBF5DF);
     public static final Color SURFACE = Color.WHITE;
-    public static final Color BORDER = new Color(0xDFE3E8);
-    public static final Color TEXT = new Color(0x1C1F23);
-    public static final Color TEXT_SUB = new Color(0x6B7280);
-    public static final Color TEXT_FAINT = new Color(0x9AA1AC);
+    public static final Color BORDER = new Color(0xE6E0C9);
+    public static final Color TEXT = new Color(0x13160F);
+    public static final Color TEXT_SUB = new Color(0x5A5A5A);
+    public static final Color TEXT_FAINT = new Color(0x8C8C86);
 
     /** 습득물 배지 색. */
-    public static final Color FOUND = new Color(0x1F9D55);
-    /** 분실물 배지 색. */
-    public static final Color LOST = new Color(0xD9730D);
+    public static final Color FOUND = PRIMARY;
+    /** 분실물 배지 색. 시안에 없어 녹색과 구분되는 흙색을 썼다. */
+    public static final Color LOST = new Color(0x8A5A1E);
     /** 완료 배지 색. */
-    public static final Color DONE = new Color(0x6B7280);
-    public static final Color DANGER = new Color(0xD93025);
+    public static final Color DONE = new Color(0x8C8C86);
+    public static final Color DANGER = new Color(0xB3261E);
 
     private static final String FAMILY = pickFamily();
 

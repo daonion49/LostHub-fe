@@ -64,6 +64,52 @@ public final class ImageLoader {
                 error -> consumer.accept(placeholder(size)));
     }
 
+    /**
+     * 직사각형 영역에 꽉 차게 잘라 전달한다(카드의 가로 사진 영역용).
+     * 실패하면 아무것도 전달하지 않으므로, 호출한 쪽에서 기본 그림을 그린다.
+     */
+    public static void loadCover(String url, int width, int height, Consumer<Image> consumer) {
+        if (url == null || url.trim().isEmpty()) {
+            return;
+        }
+        BufferedImage cached = CACHE.get(url);
+        if (cached != null) {
+            consumer.accept(cover(cached, width, height));
+            return;
+        }
+        Async.run(
+                () -> {
+                    byte[] bytes = Api.get().fetchImage(url);
+                    BufferedImage img = ImageIO.read(new ByteArrayInputStream(bytes));
+                    if (img == null) {
+                        throw new losthub.core.ApiException("이미지 형식을 읽을 수 없습니다.");
+                    }
+                    CACHE.put(url, img);
+                    return img;
+                },
+                img -> consumer.accept(cover(img, width, height)),
+                error -> {
+                    // 불러오지 못하면 기본 그림을 그대로 둔다(UC-03 A4).
+                });
+    }
+
+    /** 비율을 지켜 영역을 덮도록 가운데를 잘라 낸다. */
+    private static Image cover(BufferedImage src, int width, int height) {
+        double scale = Math.max((double) width / src.getWidth(), (double) height / src.getHeight());
+        int sw = (int) Math.round(width / scale);
+        int sh = (int) Math.round(height / scale);
+        int x = Math.max(0, (src.getWidth() - sw) / 2);
+        int y = Math.max(0, (src.getHeight() - sh) / 2);
+        BufferedImage piece = src.getSubimage(x, y,
+                Math.min(sw, src.getWidth() - x), Math.min(sh, src.getHeight() - y));
+        BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = out.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(piece, 0, 0, width, height, null);
+        g.dispose();
+        return out;
+    }
+
     /** 사진이 없을 때 쓰는 기본 이미지. */
     public static ImageIcon placeholder(int size) {
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);

@@ -49,9 +49,9 @@ public final class ChatRoomRow extends JPanel {
         top.setOpaque(false);
         top.add(Theme.label(room.otherUsername(), Theme.BODY_BOLD, Theme.TEXT));
         if (room.isPostDeleted()) {
-            top.add(new Badge("삭제된 글", Theme.DANGER));
+            top.add(Badge.deleted());
         } else if (room.isReadOnly()) {
-            top.add(new Badge("완료", Theme.DONE));
+            top.add(Badge.ofStatus(losthub.model.PostStatus.COMPLETED));
         }
 
         JLabel title = Theme.label(room.postTitle(), Theme.SMALL, Theme.TEXT_SUB);
