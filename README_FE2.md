@@ -3,8 +3,8 @@
 
 ## 실행
 - Mac/Linux: `./run.sh`  /  Windows: `run.bat`
-- 열리는 창은 개발용 임시 틀(`dev/DevMain`)입니다. 홈 화면의 버튼으로 각 화면과 팝업을 열어 볼 수 있음.
-- 서버가 없어서 `FakeApiClient`가 Figma 예시 데이터로 대신 답합니다. 등록·수정·완료·삭제는 프로그램을 켜 둔 동안만 유지.
+- 열리는 창은 개발용 임시 틀(`dev/DevMain`). 홈 화면의 버튼으로 각 화면과 팝업을 열어 볼 수 있음.
+- 서버가 없어서 `FakeApiClient`가 Figma 예시 데이터로 대신 답. 등록·수정·완료·삭제는 프로그램을 켜 둔 동안만 유지.
 - 자체 점검: `java -cp out losthub.dev.SelfTest` (사진 검사·완료/삭제 규칙 17항목)
 
 ## 폴더
