@@ -154,7 +154,9 @@ public final class MockApiClient implements ApiClient {
             }
         }
         ChatRoomInfo room = room(nextRoomId.getAndIncrement(), postId, post.title,
-                false, post.status, post.authorId, nameOf(post.authorId), LocalDateTime.now());
+                post.authorId, LocalDateTime.now());
+        room.otherUsername = nameOf(post.authorId);
+        room.postStatus = post.status;
         rooms.add(room);
         messages.put(room.chatRoomId, new ArrayList<>());
         return room;
@@ -337,18 +339,15 @@ public final class MockApiClient implements ApiClient {
         rooms.set(idx, room);
     }
 
-    /** 예시 채팅방 한 개를 만든다. 마지막 메시지는 대화를 넣은 뒤 갱신한다. */
+    /** 예시 채팅방의 뼈대. 나머지 값은 부른 쪽에서 채운다. */
     private static ChatRoomInfo room(long chatRoomId, long postId, String postTitle,
-                                     boolean postDeleted, PostStatus postStatus,
-                                     long otherUserId, String otherUsername, LocalDateTime createdAt) {
+                                     long otherUserId, LocalDateTime createdAt) {
         ChatRoomInfo r = new ChatRoomInfo();
         r.chatRoomId = chatRoomId;
         r.postId = postId;
         r.postTitle = postTitle;
-        r.postDeleted = postDeleted;
-        r.postStatus = postStatus;
         r.otherUserId = otherUserId;
-        r.otherUsername = otherUsername;
+        r.otherUsername = otherUserId == DAO ? "dao" : "junseo";
         r.createdAt = createdAt;
         return r;
     }
@@ -529,36 +528,12 @@ public final class MockApiClient implements ApiClient {
         return field != null && field.toLowerCase().contains(lowerKeyword);
     }
 
-    /** 예시 게시글 한 건을 만든다. */
-    private static Post post(long id, long authorId, String authorName, PostType type, String title,
-                             Category category, String place, String placeDetail, LocalDate eventDate,
-                             String features, String description, PostStatus status, boolean deleted,
-                             List<String> imageUrls, LocalDateTime createdAt) {
-        Post p = new Post();
-        p.id = id;
-        p.authorId = authorId;
-        p.authorName = authorName;
-        p.type = type;
-        p.title = title;
-        p.category = category;
-        p.place = place;
-        p.placeDetail = placeDetail;
-        p.eventDate = eventDate;
-        p.features = features;
-        p.description = description;
-        p.status = status;
-        p.deleted = deleted;
-        p.imageUrls = new ArrayList<>(imageUrls);
-        p.createdAt = createdAt;
-        return p;
-    }
-
     private void seedChats() {
         LocalDateTime now = LocalDateTime.now();
 
         // 진행 중인 글의 채팅 — 메시지를 주고받을 수 있다.
         ChatRoomInfo active = room(nextRoomId.getAndIncrement(), 1, "에어팟 프로 2",
-                false, PostStatus.ACTIVE, DAO, "dao", now.minusHours(1));
+                DAO, now.minusHours(1));
         rooms.add(active);
         List<Message> activeMessages = new ArrayList<>();
         activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId, ME,
@@ -573,7 +548,8 @@ public final class MockApiClient implements ApiClient {
 
         // 완료된 글의 채팅 — 읽기 전용(R-20).
         ChatRoomInfo completed = room(nextRoomId.getAndIncrement(), 7, "무선 마우스",
-                false, PostStatus.COMPLETED, JUNSEO, "junseo", now.minusDays(6));
+                JUNSEO, now.minusDays(6));
+        completed.postStatus = PostStatus.COMPLETED;
         rooms.add(completed);
         List<Message> completedMessages = new ArrayList<>();
         completedMessages.add(new Message(nextMessageId.getAndIncrement(), completed.chatRoomId,
@@ -586,7 +562,8 @@ public final class MockApiClient implements ApiClient {
 
         // 삭제된 글의 채팅 — 읽기 전용으로 보존(R-24).
         ChatRoomInfo deleted = room(nextRoomId.getAndIncrement(), 8, "텀블러",
-                true, PostStatus.ACTIVE, JUNSEO, "junseo", now.minusDays(8));
+                JUNSEO, now.minusDays(8));
+        deleted.postDeleted = true;
         rooms.add(deleted);
         List<Message> deletedMessages = new ArrayList<>();
         deletedMessages.add(new Message(nextMessageId.getAndIncrement(), deleted.chatRoomId,

@@ -19,6 +19,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import losthub.model.ChatRoomInfo;
+import losthub.model.PostStatus;
 import losthub.ui.Theme;
 
 /**
@@ -45,33 +46,9 @@ public final class ChatRoomRow extends JPanel {
         setPreferredSize(new Dimension(280, 82));
         setAlignmentX(LEFT_ALIGNMENT);
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        top.setOpaque(false);
-        top.add(Theme.label(room.otherUsername, Theme.BODY_BOLD, Theme.TEXT));
-        if (room.postDeleted) {
-            top.add(Badge.deleted());
-        } else if (room.isReadOnly()) {
-            top.add(Badge.ofStatus(losthub.model.PostStatus.COMPLETED));
-        }
-
-        JLabel title = Theme.label(room.postTitle, Theme.SMALL, Theme.TEXT_SUB);
-        JLabel preview = Theme.label(preview(room), Theme.SMALL, Theme.TEXT_FAINT);
-        JLabel when = Theme.label(
-                room.lastMessageAt == null ? "" : room.lastMessageAt.format(WHEN),
-                Theme.TINY, Theme.TEXT_FAINT);
-
-        JPanel box = new JPanel();
-        box.setOpaque(false);
-        box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
-        Theme.alignLeft(top, title, preview);
-        box.add(top);
-        box.add(Box.createVerticalStrut(2));
-        box.add(title);
-        box.add(Box.createVerticalStrut(2));
-        box.add(preview);
-
-        add(box, BorderLayout.CENTER);
-        add(when, BorderLayout.EAST);
+        add(texts(room), BorderLayout.CENTER);
+        add(Theme.label(room.lastMessageAt == null ? "" : room.lastMessageAt.format(WHEN),
+                Theme.TINY, Theme.TEXT_FAINT), BorderLayout.EAST);
 
         MouseListener click = new MouseAdapter() {
             @Override
@@ -94,6 +71,37 @@ public final class ChatRoomRow extends JPanel {
             }
         };
         addMouseTo(this, click);
+    }
+
+    /** 상대 아이디 + 읽기 전용 배지 줄. */
+    private static JPanel header(ChatRoomInfo room) {
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        top.setOpaque(false);
+        top.add(Theme.label(room.otherUsername, Theme.BODY_BOLD, Theme.TEXT));
+        if (room.postDeleted) {
+            top.add(Badge.deleted());
+        } else if (room.isReadOnly()) {
+            top.add(Badge.ofStatus(PostStatus.COMPLETED));
+        }
+        return top;
+    }
+
+    /** 상대 아이디 · 게시글 제목 · 마지막 메시지를 세로로 쌓는다. */
+    private static JPanel texts(ChatRoomInfo room) {
+        JPanel top = header(room);
+        JLabel title = Theme.label(room.postTitle, Theme.SMALL, Theme.TEXT_SUB);
+        JLabel preview = Theme.label(preview(room), Theme.SMALL, Theme.TEXT_FAINT);
+
+        JPanel box = new JPanel();
+        box.setOpaque(false);
+        box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
+        Theme.alignLeft(top, title, preview);
+        box.add(top);
+        box.add(Box.createVerticalStrut(2));
+        box.add(title);
+        box.add(Box.createVerticalStrut(2));
+        box.add(preview);
+        return box;
     }
 
     /** 목록에 한 줄로 보여 줄 마지막 메시지 미리보기. */
