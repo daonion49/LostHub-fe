@@ -1,0 +1,17 @@
+# 컴파일 결과
+out/
+bin/
+*.class
+sources.txt
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# OS
+Thumbs.db
+.DS_Store

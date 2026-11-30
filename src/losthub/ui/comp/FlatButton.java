@@ -1,0 +1,125 @@
+package losthub.ui.comp;
+
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+
+import losthub.ui.Theme;
+
+/** 공통 버튼. 색만 다르고 모양은 같다. */
+public final class FlatButton extends JButton {
+
+    private static final long serialVersionUID = 1L;
+
+    public enum Kind {
+        /** 주요 동작(로그인, 전송 등). */
+        PRIMARY,
+        /** 보조 동작(테두리만). */
+        SECONDARY,
+        /** 글자만 있는 버튼(링크처럼). */
+        GHOST,
+        /** 삭제처럼 주의가 필요한 동작. */
+        DANGER
+    }
+
+    private final Kind kind;
+
+    private FlatButton(String text, Kind kind) {
+        super(text);
+        this.kind = kind;
+        setFont(Theme.BODY_BOLD);
+        setFocusPainted(false);
+        setContentAreaFilled(false);
+        setBorder(BorderFactory.createEmptyBorder(9, 18, 9, 18));
+        setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        setForeground(foreground(kind));
+    }
+
+    public static FlatButton primary(String text) {
+        return new FlatButton(text, Kind.PRIMARY);
+    }
+
+    public static FlatButton secondary(String text) {
+        return new FlatButton(text, Kind.SECONDARY);
+    }
+
+    public static FlatButton ghost(String text) {
+        return new FlatButton(text, Kind.GHOST);
+    }
+
+    public static FlatButton danger(String text) {
+        return new FlatButton(text, Kind.DANGER);
+    }
+
+    /** 높이를 고정한다(폭은 글자에 맞춘다). */
+    public FlatButton withHeight(int height) {
+        Dimension d = getPreferredSize();
+        setPreferredSize(new Dimension(d.width, height));
+        return this;
+    }
+
+    public FlatButton withWidth(int width) {
+        Dimension d = getPreferredSize();
+        setPreferredSize(new Dimension(width, d.height));
+        return this;
+    }
+
+    private static Color foreground(Kind kind) {
+        switch (kind) {
+            case PRIMARY:
+                return Color.WHITE;
+            case DANGER:
+                return Theme.DANGER;
+            case SECONDARY:
+                return Theme.TEXT;
+            default:
+                return Theme.PRIMARY;
+        }
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        int w = getWidth();
+        int h = getHeight();
+        boolean pressed = getModel().isPressed();
+        boolean hover = getModel().isRollover();
+        boolean on = isEnabled();
+
+        switch (kind) {
+            case PRIMARY:
+                g2.setColor(!on ? Theme.TEXT_FAINT : pressed ? Theme.PRIMARY_DARK : Theme.PRIMARY);
+                g2.fillRoundRect(0, 0, w, h, 10, 10);
+                break;
+            case SECONDARY:
+                g2.setColor(hover && on ? new Color(0xF2F4F7) : Theme.SURFACE);
+                g2.fillRoundRect(0, 0, w, h, 10, 10);
+                g2.setColor(on ? Theme.BORDER : new Color(0xEDEFF2));
+                g2.drawRoundRect(0, 0, w - 1, h - 1, 10, 10);
+                break;
+            case DANGER:
+                g2.setColor(hover && on ? new Color(0xFDECEA) : Theme.SURFACE);
+                g2.fillRoundRect(0, 0, w, h, 10, 10);
+                g2.setColor(on ? Theme.DANGER : Theme.BORDER);
+                g2.drawRoundRect(0, 0, w - 1, h - 1, 10, 10);
+                break;
+            default:
+                if (hover && on) {
+                    g2.setColor(Theme.PRIMARY_SOFT);
+                    g2.fillRoundRect(0, 0, w, h, 10, 10);
+                }
+                break;
+        }
+        g2.dispose();
+
+        setForeground(isEnabled() ? foreground(kind) : Theme.TEXT_FAINT);
+        super.paintComponent(g);
+    }
+}

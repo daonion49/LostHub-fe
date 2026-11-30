@@ -1,0 +1,145 @@
+package losthub.ui;
+
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Font;
+import java.awt.GraphicsEnvironment;
+import java.util.Arrays;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.UIManager;
+import javax.swing.border.Border;
+
+/**
+ * 공통 화면 틀의 색상·글꼴. 모든 화면은 여기 값만 쓴다.
+ */
+public final class Theme {
+
+    // 색
+    public static final Color PRIMARY = new Color(0x1F6FEB);
+    public static final Color PRIMARY_DARK = new Color(0x1A5BC4);
+    public static final Color PRIMARY_SOFT = new Color(0xE8F1FE);
+    public static final Color BG = new Color(0xF4F6F8);
+    public static final Color SURFACE = Color.WHITE;
+    public static final Color BORDER = new Color(0xDFE3E8);
+    public static final Color TEXT = new Color(0x1C1F23);
+    public static final Color TEXT_SUB = new Color(0x6B7280);
+    public static final Color TEXT_FAINT = new Color(0x9AA1AC);
+
+    /** 습득물 배지 색. */
+    public static final Color FOUND = new Color(0x1F9D55);
+    /** 분실물 배지 색. */
+    public static final Color LOST = new Color(0xD9730D);
+    /** 완료 배지 색. */
+    public static final Color DONE = new Color(0x6B7280);
+    public static final Color DANGER = new Color(0xD93025);
+
+    private static final String FAMILY = pickFamily();
+
+    // 글꼴
+    public static final Font TITLE = new Font(FAMILY, Font.BOLD, 20);
+    public static final Font H1 = new Font(FAMILY, Font.BOLD, 16);
+    public static final Font H2 = new Font(FAMILY, Font.BOLD, 14);
+    public static final Font BODY = new Font(FAMILY, Font.PLAIN, 13);
+    public static final Font BODY_BOLD = new Font(FAMILY, Font.BOLD, 13);
+    public static final Font SMALL = new Font(FAMILY, Font.PLAIN, 12);
+    public static final Font TINY = new Font(FAMILY, Font.PLAIN, 11);
+
+    private Theme() {
+    }
+
+    /** 한글이 깨지지 않는 글꼴을 고른다. */
+    private static String pickFamily() {
+        List<String> wanted = Arrays.asList("Malgun Gothic", "맑은 고딕", "NanumGothic", "Apple SD Gothic Neo", "Dialog");
+        List<String> available = Arrays.asList(
+                GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames());
+        for (String name : wanted) {
+            if (available.contains(name)) {
+                return name;
+            }
+        }
+        return "SansSerif";
+    }
+
+    /** 프로그램 시작 시 한 번 부른다. 공통 글꼴과 배경을 Swing 기본값에 넣는다. */
+    public static void install() {
+        Font base = BODY;
+        for (Object key : UIManager.getLookAndFeelDefaults().keySet()) {
+            if (key instanceof String && ((String) key).endsWith(".font")) {
+                UIManager.put(key, base);
+            }
+        }
+        UIManager.put("Panel.background", BG);
+        UIManager.put("OptionPane.background", SURFACE);
+        UIManager.put("OptionPane.messageFont", BODY);
+        UIManager.put("OptionPane.buttonFont", BODY);
+        UIManager.put("ToolTip.font", SMALL);
+    }
+
+    // ------------------------------------------------------------------
+    // 자주 쓰는 조각
+    // ------------------------------------------------------------------
+
+    public static JLabel label(String text, Font font, Color color) {
+        JLabel l = new JLabel(text);
+        l.setFont(font);
+        l.setForeground(color);
+        return l;
+    }
+
+    public static JLabel title(String text) {
+        return label(text, TITLE, TEXT);
+    }
+
+    public static JLabel heading(String text) {
+        return label(text, H1, TEXT);
+    }
+
+    public static JLabel body(String text) {
+        return label(text, BODY, TEXT);
+    }
+
+    public static JLabel sub(String text) {
+        return label(text, SMALL, TEXT_SUB);
+    }
+
+    /** 카드 테두리 + 안쪽 여백. */
+    public static Border cardBorder(int pad) {
+        return BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER, 1, true),
+                BorderFactory.createEmptyBorder(pad, pad, pad, pad));
+    }
+
+    public static Border pad(int top, int left, int bottom, int right) {
+        return BorderFactory.createEmptyBorder(top, left, bottom, right);
+    }
+
+    public static Border pad(int all) {
+        return BorderFactory.createEmptyBorder(all, all, all, all);
+    }
+
+    /** 흰 배경 + 카드 테두리를 입힌다. */
+    public static <T extends JComponent> T asCard(T c, int pad) {
+        c.setOpaque(true);
+        c.setBackground(SURFACE);
+        c.setBorder(cardBorder(pad));
+        return c;
+    }
+
+    /** 가로 폭은 늘어나고 세로는 고정되게 만든다(목록 안의 카드용). */
+    public static void fixHeight(JComponent c, int height) {
+        c.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, height));
+        c.setPreferredSize(new java.awt.Dimension(c.getPreferredSize().width, height));
+    }
+
+    public static void alignLeft(Component... components) {
+        for (Component c : components) {
+            if (c instanceof JComponent) {
+                ((JComponent) c).setAlignmentX(Component.LEFT_ALIGNMENT);
+            }
+        }
+    }
+}
