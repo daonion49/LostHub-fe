@@ -49,15 +49,15 @@ public final class Badge extends JLabel {
     /** 습득물/분실물 배지. */
     public static Badge ofType(PostType type) {
         return type == PostType.FOUND
-                ? new Badge(type.label(), Theme.FOUND, Color.WHITE)
-                : new Badge(type.label(), Theme.LOST, Color.WHITE);
+                ? new Badge(type.label, Theme.FOUND, Color.WHITE)
+                : new Badge(type.label, Theme.LOST, Color.WHITE);
     }
 
     /** 진행 상태 배지. fe2 와 같이 모래색 바탕에 진행 중은 녹색, 완료는 회색 글자. */
     public static Badge ofStatus(PostStatus status) {
         return status == PostStatus.ACTIVE
-                ? new Badge(status.label(), Theme.OLIVE, Theme.PRIMARY)
-                : new Badge(status.label(), Theme.OLIVE, Theme.TEXT_SUB);
+                ? new Badge(status.label, Theme.OLIVE, Theme.PRIMARY)
+                : new Badge(status.label, Theme.OLIVE, Theme.TEXT_SUB);
     }
 
     /** 삭제된 글 배지. */
@@ -67,10 +67,10 @@ public final class Badge extends JLabel {
 
     /** 게시글에 맞는 상태 배지(삭제 > 완료 > 진행 중). */
     public static Badge ofPostState(Post post) {
-        if (post.isDeleted()) {
+        if (post.deleted) {
             return deleted();
         }
-        return ofStatus(post.status());
+        return ofStatus(post.status);
     }
 
     private static Color mix(Color a, Color b, float ratioOfB) {

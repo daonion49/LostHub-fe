@@ -1,58 +1,55 @@
 package losthub.model;
 
-/** 장소 대분류 선택값. 보고서 11쪽 검색 필터 선택값 표를 따른다. */
+/**
+ * 검색 필터의 장소 선택지. 보고서 11쪽 '검색 필터 선택값' 표를 따른다.
+ *
+ * <p><b>팀원과 맞춰야 하는 부분</b> — 등록 화면(fe2)은 {@code model/Places.ALL} 의 15종 목록을 쓰고,
+ * 이 필터는 보고서의 11종을 쓴다. 두 목록이 다르면 등록한 장소를 필터로 찾지 못한다.
+ * 목록을 하나로 정하면 이 파일과 fe2 의 {@code Places} 중 한쪽만 남기면 된다.
+ * 자세한 내용은 저장소의 `MERGE_NOTES.md` 참고.
+ *
+ * <p>게시글에는 장소를 문자열({@code Post.place})로 담는다. 값이 없으면 null(미지정)이다.
+ */
 public enum PlaceGroup {
-    ALL("전체", null),
-    HUMANITIES("인문·사회", "HUMANITIES"),
-    BUSINESS_EDU("경영·사범", "BUSINESS_EDU"),
-    ENGINEERING_AI("공과·AI융합", "ENGINEERING_AI"),
-    NATURAL_LIFE("자연·생활", "NATURAL_LIFE"),
-    AGRICULTURE("농업생명", "AGRICULTURE"),
-    MEDICAL("의·약·수의", "MEDICAL"),
-    ARTS("예술", "ARTS"),
-    LIBRARY("도서관", "LIBRARY"),
-    STUDENT_HALL("학생회관·식당", "STUDENT_HALL"),
-    DORMITORY("기숙사", "DORMITORY"),
-    ETC("기타", "ETC"),
-    UNSPECIFIED("미지정", "UNSPECIFIED");
+    ALL("전체"),
+    HUMANITIES("인문·사회"),
+    BUSINESS_EDU("경영·사범"),
+    ENGINEERING_AI("공과·AI융합"),
+    NATURAL_LIFE("자연·생활"),
+    AGRICULTURE("농업생명"),
+    MEDICAL("의·약·수의"),
+    ARTS("예술"),
+    LIBRARY("도서관"),
+    STUDENT_HALL("학생회관·식당"),
+    DORMITORY("기숙사"),
+    ETC("기타");
 
-    private final String label;
-    private final String code;
+    public final String label;
 
-    PlaceGroup(String label, String code) {
+    PlaceGroup(String label) {
         this.label = label;
-        this.code = code;
-    }
-
-    public String label() {
-        return label;
-    }
-
-    public String code() {
-        return code;
     }
 
     public boolean isAll() {
         return this == ALL;
     }
 
-    public static PlaceGroup[] choices() {
-        return new PlaceGroup[] {
-            ALL, HUMANITIES, BUSINESS_EDU, ENGINEERING_AI, NATURAL_LIFE, AGRICULTURE,
-            MEDICAL, ARTS, LIBRARY, STUDENT_HALL, DORMITORY, ETC
-        };
+    /** 서버로 보낼 값. 지금은 라벨 문자열을 그대로 보낸다(fe2 등록 화면과 같은 방식). */
+    public String value() {
+        return this == ALL ? null : label;
     }
 
-    public static PlaceGroup from(String raw) {
-        if (raw == null || raw.trim().isEmpty()) {
-            return UNSPECIFIED;
-        }
-        String v = raw.trim();
-        for (PlaceGroup p : values()) {
-            if (v.equalsIgnoreCase(p.code) || v.equals(p.label)) {
-                return p;
-            }
-        }
-        return ETC;
+    public static PlaceGroup[] choices() {
+        return values();
+    }
+
+    /** 게시글의 장소 문자열이 이 선택지와 같은지. */
+    public boolean matches(String place) {
+        return place != null && label.equals(place.trim());
+    }
+
+    @Override
+    public String toString() {
+        return label;
     }
 }

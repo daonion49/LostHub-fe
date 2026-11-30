@@ -51,13 +51,13 @@ public final class PostCard extends JComponent {
 
     public PostCard(Post post, Consumer<Post> onClick) {
         this.post = post;
-        this.dim = post.status() == PostStatus.COMPLETED || post.isDeleted();
+        this.dim = post.status == PostStatus.COMPLETED || post.deleted;
 
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setMinimumSize(new Dimension(WIDTH, HEIGHT));
         setMaximumSize(new Dimension(WIDTH, HEIGHT));
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        setToolTipText(post.itemName());
+        setToolTipText(post.title);
 
         ImageLoader.loadCover(post.thumbnailUrl(), WIDTH, PHOTO_H, image -> {
             this.photo = image;
@@ -128,7 +128,7 @@ public final class PostCard extends JComponent {
         } else {
             area.setColor(Theme.OLIVE);
             area.fillRect(0, 0, w, PHOTO_H);
-            String initial = post.itemName().isEmpty() ? "?" : post.itemName().substring(0, 1);
+            String initial = post.title.isEmpty() ? "?" : post.title.substring(0, 1);
             area.setColor(Theme.OLIVE_FAINT);
             area.setFont(new Font(Theme.H1.getFamily(), Font.BOLD, 46));
             FontMetrics fm = area.getFontMetrics();
@@ -146,12 +146,12 @@ public final class PostCard extends JComponent {
     /** 배지 줄. 다음 줄이 시작될 y 를 돌려준다. */
     private int paintBadges(Graphics2D g2, int top) {
         List<Pill> pills = new ArrayList<>();
-        PostType type = post.type();
-        pills.add(new Pill(type.label(),
+        PostType type = post.type;
+        pills.add(new Pill(type.label,
                 type == PostType.FOUND ? Theme.FOUND : Theme.LOST, Color.WHITE));
-        if (post.isDeleted()) {
+        if (post.deleted) {
             pills.add(new Pill("삭제됨", Theme.OLIVE, Theme.DANGER));
-        } else if (post.status() == PostStatus.ACTIVE) {
+        } else if (post.status == PostStatus.ACTIVE) {
             pills.add(new Pill("진행 중", Theme.OLIVE, Theme.PRIMARY));
         } else {
             pills.add(new Pill("완료", Theme.OLIVE, Theme.TEXT_SUB));
@@ -185,7 +185,7 @@ public final class PostCard extends JComponent {
         g2.setFont(Theme.H1);
         FontMetrics fm = g2.getFontMetrics();
         y += fm.getAscent();
-        g2.drawString(clip(fm, post.itemName(), maxWidth), PAD, y);
+        g2.drawString(clip(fm, post.title, maxWidth), PAD, y);
 
         g2.setColor(dim ? Theme.TEXT_FAINT : Theme.TEXT_SUB);
         g2.setFont(Theme.BODY);

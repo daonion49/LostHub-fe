@@ -42,6 +42,15 @@ public interface Nav {
     /** 게시글 등록 화면(팀원 담당 화면). */
     void showPostForm(PostType type);
 
+    /**
+     * 내 글 수정. 등록 화면을 그대로 재사용한다(팀원 담당 화면).
+     * fe2 의 {@code Navigator.showPostEdit} 과 같은 자리다.
+     */
+    void showPostEdit(losthub.model.Post post);
+
+    /** 바로 이전 화면으로 (← 뒤로). fe2 의 {@code Navigator.goBack} 과 같은 자리다. */
+    void goBack();
+
     /** 로그아웃하고 로그인 화면으로 돌아간다(UC-01 S2). */
     void logout();
 

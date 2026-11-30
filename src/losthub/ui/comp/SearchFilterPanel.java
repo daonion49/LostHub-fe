@@ -74,19 +74,19 @@ public final class SearchFilterPanel extends JPanel {
             onChange.run();
         });
 
-        categoryChips = new ChipBar<>(Arrays.asList(Category.choices()), Category::label, Category.ALL);
+        categoryChips = new ChipBar<>(Arrays.asList(Category.choices()), (Category c) -> c.label, Category.ALL);
         categoryChips.onSelect(c -> {
             request.category(c);
             onChange.run();
         });
 
-        placeChips = new ChipBar<>(Arrays.asList(PlaceGroup.choices()), PlaceGroup::label, PlaceGroup.ALL);
+        placeChips = new ChipBar<>(Arrays.asList(PlaceGroup.choices()), (PlaceGroup g) -> g.label, PlaceGroup.ALL);
         placeChips.onSelect(p -> {
             request.location(p);
             onChange.run();
         });
 
-        periodChips = new ChipBar<>(Arrays.asList(Period.choices()), Period::label, Period.ALL);
+        periodChips = new ChipBar<>(Arrays.asList(Period.choices()), (Period x) -> x.label, Period.ALL);
         periodChips.onSelect(p -> {
             request.period(p);
             onChange.run();
