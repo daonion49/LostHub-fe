@@ -1,8 +1,4 @@
 # 서버 연결 시험 버전 (test only)
-
-시은 님의 fe1 파일(core/, model/, ui/screen/ChatScreen)을 서버 규칙에 맞게 고친 **시험용**입니다.
-main 에 바로 합치지 말고, 실행해 보고 팀과 상의한 뒤 반영하세요.
-
 ## 실행
 - 목업(서버 없이): `run.bat`
 - 실제 서버: `run-server.bat`  (서버 주소가 안에 들어 있음)
