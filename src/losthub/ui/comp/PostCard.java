@@ -35,11 +35,11 @@ public final class PostCard extends JComponent {
 
     private static final long serialVersionUID = 1L;
 
-    /** 카드 기본 크기. 그리드가 이 크기로 칸을 잡는다. */
-    public static final int WIDTH = 320;
-    public static final int HEIGHT = 286;
+    /** 카드 기본 크기. fe2 PostCard(285x294, 사진 150)와 같게 맞췄다. */
+    public static final int WIDTH = 285;
+    public static final int HEIGHT = 294;
 
-    private static final int PHOTO_H = 128;
+    private static final int PHOTO_H = 150;
     private static final int PAD = 16;
     private static final int RADIUS = 16;
 
@@ -150,19 +150,18 @@ public final class PostCard extends JComponent {
         pills.add(new Pill(type.label(),
                 type == PostType.FOUND ? Theme.FOUND : Theme.LOST, Color.WHITE));
         if (post.isDeleted()) {
-            pills.add(new Pill("삭제됨", new Color(0xF7E2E0), Theme.DANGER));
+            pills.add(new Pill("삭제됨", Theme.OLIVE, Theme.DANGER));
         } else if (post.status() == PostStatus.ACTIVE) {
-            pills.add(new Pill("진행 중", Theme.OLIVE, Theme.OLIVE_TEXT));
+            pills.add(new Pill("진행 중", Theme.OLIVE, Theme.PRIMARY));
         } else {
-            pills.add(new Pill("완료", new Color(0xECECEA), Theme.DONE));
+            pills.add(new Pill("완료", Theme.OLIVE, Theme.TEXT_SUB));
         }
-        if (post.category() != Category.UNSPECIFIED) {
-            pills.add(new Pill(post.category().label(), new Color(0xF2F0E4), Theme.TEXT_SUB));
-        }
+        // fe2 카드는 유형·상태 배지 두 개만 둔다. 카테고리는 본문 줄에서 보여 준다.
 
-        g2.setFont(Theme.TINY.deriveFont(Font.BOLD));
+        // fe2 Badge 와 같은 치수: 12pt 굵게, 좌우 여백 10, 높이 24
+        g2.setFont(Theme.bold(12));
         FontMetrics fm = g2.getFontMetrics();
-        int height = fm.getHeight() + 7;
+        int height = 24;
         int x = PAD;
         for (Pill pill : pills) {
             int width = fm.stringWidth(pill.text) + 20;

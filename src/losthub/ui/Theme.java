@@ -18,34 +18,41 @@ import javax.swing.border.Border;
  */
 public final class Theme {
 
-    // 색 — Figma 시안('캠퍼스 분실물 앱 디자인')에서 뽑은 값이다.
-    /** 상단바·주요 버튼·습득물 배지에 쓰는 기본 녹색. */
-    public static final Color PRIMARY = new Color(0x476A32);
-    public static final Color PRIMARY_DARK = new Color(0x3A5728);
-    /** 사진 영역과 '진행 중' 배지에 쓰는 연올리브. */
-    public static final Color OLIVE = new Color(0xE4E1B6);
-    /** 올리브 위에 올리는 글자색. */
-    public static final Color OLIVE_TEXT = new Color(0x41531F);
+    // 색 — Figma 값. 팀원(강다언)의 fe2 `ui/common/Theme` 와 같은 값으로 맞춰 두었다.
+    // 합칠 때 한쪽으로 통일하면 되고, 지금은 두 파트의 화면 색이 어긋나지 않게 여기서 따라간다.
+
+    /** 상단바·강조·습득물 배지에 쓰는 기본 녹색(fe2 GREEN). */
+    public static final Color PRIMARY = new Color(0x306D29);
+    public static final Color PRIMARY_DARK = new Color(0x245420);
+    /** 노란 버튼 위의 글자처럼 진한 녹색(fe2 DEEP). */
+    public static final Color DEEP = new Color(0x0D530E);
+    /** 주요 버튼의 노란색(fe2 YELLOW). */
+    public static final Color YELLOW = new Color(0xFFD966);
+    /** 테두리·칩·사진 자리에 쓰는 모래색(fe2 SAND). */
+    public static final Color OLIVE = new Color(0xE7E1B1);
+    /** 모래색 위에 올리는 글자색. fe2 는 '진행 중' 배지에 녹색 글자를 쓴다. */
+    public static final Color OLIVE_TEXT = PRIMARY;
     /** 사진이 없을 때 자리글자 색. */
-    public static final Color OLIVE_FAINT = new Color(0x899766);
+    public static final Color OLIVE_FAINT = new Color(0x9AA08C);
     /** 연한 강조 배경(선택된 항목 등). */
     public static final Color PRIMARY_SOFT = new Color(0xEDF0DC);
 
-    /** 화면 배경 크림색. */
-    public static final Color BG = new Color(0xFBF5DF);
+    /** 화면 배경 크림색(fe2 BG). */
+    public static final Color BG = new Color(0xFBF5DD);
     public static final Color SURFACE = Color.WHITE;
-    public static final Color BORDER = new Color(0xE6E0C9);
-    public static final Color TEXT = new Color(0x13160F);
-    public static final Color TEXT_SUB = new Color(0x5A5A5A);
-    public static final Color TEXT_FAINT = new Color(0x8C8C86);
+    /** 테두리는 모래색을 쓴다(fe2 와 동일). */
+    public static final Color BORDER = OLIVE;
+    public static final Color TEXT = new Color(0x1F2A1B);
+    public static final Color TEXT_SUB = new Color(0x66705A);
+    public static final Color TEXT_FAINT = new Color(0x9AA08C);
 
     /** 습득물 배지 색. */
     public static final Color FOUND = PRIMARY;
-    /** 분실물 배지 색. 시안에 없어 녹색과 구분되는 흙색을 썼다. */
-    public static final Color LOST = new Color(0x8A5A1E);
-    /** 완료 배지 색. */
-    public static final Color DONE = new Color(0x8C8C86);
-    public static final Color DANGER = new Color(0xB3261E);
+    /** 분실물 배지 색(fe2 LOST). */
+    public static final Color LOST = new Color(0xC97A12);
+    /** 완료 배지 글자색. */
+    public static final Color DONE = TEXT_SUB;
+    public static final Color DANGER = new Color(0xB8402F);
 
     private static final String FAMILY = pickFamily();
 
@@ -63,7 +70,8 @@ public final class Theme {
 
     /** 한글이 깨지지 않는 글꼴을 고른다. */
     private static String pickFamily() {
-        List<String> wanted = Arrays.asList("Malgun Gothic", "맑은 고딕", "NanumGothic", "Apple SD Gothic Neo", "Dialog");
+        List<String> wanted = Arrays.asList("Pretendard", "Malgun Gothic", "맑은 고딕",
+                "Apple SD Gothic Neo", "Noto Sans CJK KR", "NanumGothic", "나눔고딕");
         List<String> available = Arrays.asList(
                 GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames());
         for (String name : wanted) {
@@ -87,6 +95,27 @@ public final class Theme {
         UIManager.put("OptionPane.messageFont", BODY);
         UIManager.put("OptionPane.buttonFont", BODY);
         UIManager.put("ToolTip.font", SMALL);
+
+        // 기본 창의 버튼 문구를 한글로 (fe2 Theme.install 과 같게)
+        System.setProperty("awt.useSystemAAFontSettings", "on");
+        System.setProperty("swing.aatext", "true");
+        UIManager.put("OptionPane.okButtonText", "확인");
+        UIManager.put("OptionPane.cancelButtonText", "취소");
+        UIManager.put("OptionPane.yesButtonText", "예");
+        UIManager.put("OptionPane.noButtonText", "아니오");
+    }
+
+    /** 임의 크기의 글꼴. fe2 Theme.font 와 같은 역할. */
+    public static Font font(int style, int size) {
+        return new Font(FAMILY, style, size);
+    }
+
+    public static Font regular(int size) {
+        return font(Font.PLAIN, size);
+    }
+
+    public static Font bold(int size) {
+        return font(Font.BOLD, size);
     }
 
     // ------------------------------------------------------------------

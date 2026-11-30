@@ -91,17 +91,25 @@ public final class FlatButton extends JButton {
     private static Color foreground(Kind kind) {
         switch (kind) {
             case PRIMARY:
-                return Color.WHITE;
+                return Theme.DEEP;
             case DANGER:
                 return Theme.DANGER;
             case SECONDARY:
-                return Theme.TEXT;
+                return Theme.DEEP;
             case NAV:
             case OUTLINE_LIGHT:
                 return Color.WHITE;
             default:
                 return Theme.PRIMARY;
         }
+    }
+
+    /** 마우스를 올렸을 때 살짝 어둡게. */
+    private static Color darken(Color c) {
+        return new Color(
+                Math.round(c.getRed() * 0.94f),
+                Math.round(c.getGreen() * 0.94f),
+                Math.round(c.getBlue() * 0.94f));
     }
 
     @Override
@@ -114,27 +122,29 @@ public final class FlatButton extends JButton {
         boolean hover = getModel().isRollover();
         boolean on = isEnabled();
 
+        // 모서리 둥글기는 fe2 RoundedButton(radius 14)과 같게 맞춘다.
+        final int arc = 28;
         switch (kind) {
-            case PRIMARY:
-                g2.setColor(!on ? Theme.TEXT_FAINT : pressed ? Theme.PRIMARY_DARK : Theme.PRIMARY);
-                g2.fillRoundRect(0, 0, w, h, 10, 10);
+            case PRIMARY:       // 노란 주요 버튼
+                g2.setColor(!on ? Theme.OLIVE : pressed || hover ? darken(Theme.YELLOW) : Theme.YELLOW);
+                g2.fillRoundRect(0, 0, w, h, arc, arc);
                 break;
-            case SECONDARY:
-                g2.setColor(hover && on ? new Color(0xF2F4F7) : Theme.SURFACE);
-                g2.fillRoundRect(0, 0, w, h, 10, 10);
-                g2.setColor(on ? Theme.BORDER : new Color(0xEDEFF2));
-                g2.drawRoundRect(0, 0, w - 1, h - 1, 10, 10);
+            case SECONDARY:     // 흰 바탕 + 모래색 테두리
+                g2.setColor(hover && on ? new Color(0xFBF9F0) : Theme.SURFACE);
+                g2.fillRoundRect(0, 0, w, h, arc, arc);
+                g2.setColor(Theme.OLIVE);
+                g2.drawRoundRect(0, 0, w - 1, h - 1, arc, arc);
                 break;
-            case DANGER:
-                g2.setColor(hover && on ? new Color(0xFDECEA) : Theme.SURFACE);
-                g2.fillRoundRect(0, 0, w, h, 10, 10);
-                g2.setColor(on ? Theme.DANGER : Theme.BORDER);
-                g2.drawRoundRect(0, 0, w - 1, h - 1, 10, 10);
+            case DANGER:        // 흰 바탕 + 모래색 테두리 + 빨간 글자
+                g2.setColor(hover && on ? new Color(0xFBF9F0) : Theme.SURFACE);
+                g2.fillRoundRect(0, 0, w, h, arc, arc);
+                g2.setColor(Theme.OLIVE);
+                g2.drawRoundRect(0, 0, w - 1, h - 1, arc, arc);
                 break;
             case NAV:
                 if (hover && on) {
                     g2.setColor(new Color(255, 255, 255, 46));
-                    g2.fillRoundRect(0, 0, w, h, 8, 8);
+                    g2.fillRoundRect(0, 0, w, h, 10, 10);
                 }
                 break;
             case OUTLINE_LIGHT:
@@ -148,7 +158,7 @@ public final class FlatButton extends JButton {
             default:
                 if (hover && on) {
                     g2.setColor(Theme.PRIMARY_SOFT);
-                    g2.fillRoundRect(0, 0, w, h, 10, 10);
+                    g2.fillRoundRect(0, 0, w, h, arc, arc);
                 }
                 break;
         }
