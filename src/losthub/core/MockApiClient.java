@@ -528,6 +528,16 @@ public final class MockApiClient implements ApiClient {
         return field != null && field.toLowerCase().contains(lowerKeyword);
     }
 
+    /** 예시 대화를 넣고, 목록에 보일 마지막 메시지 미리보기까지 맞춘다. */
+    private void seedMessages(ChatRoomInfo room, List<Message> list) {
+        messages.put(room.chatRoomId, list);
+        if (!list.isEmpty()) {
+            Message last = list.get(list.size() - 1);
+            room.lastMessage = last.content;
+            room.lastMessageAt = last.sentAt;
+        }
+    }
+
     private void seedChats() {
         LocalDateTime now = LocalDateTime.now();
 
@@ -544,7 +554,7 @@ public final class MockApiClient implements ApiClient {
                 "siheun", "제 것 같습니다. 언제 뵐 수 있을까요?", now.minusMinutes(20)));
         activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId, DAO,
                 "dao", "네, 오늘 오후 4시에 중앙도서관 1층에서 뵐까요?", now.minusMinutes(12)));
-        messages.put(active.chatRoomId, activeMessages);
+        seedMessages(active, activeMessages);
 
         // 완료된 글의 채팅 — 읽기 전용(R-20).
         ChatRoomInfo completed = room(nextRoomId.getAndIncrement(), 7, "무선 마우스",
@@ -558,7 +568,7 @@ public final class MockApiClient implements ApiClient {
                 ME, "siheun", "네, J.S 라고 적혀 있습니다.", now.minusDays(6).plusMinutes(5)));
         completedMessages.add(new Message(nextMessageId.getAndIncrement(), completed.chatRoomId,
                 JUNSEO, "junseo", "잘 받았습니다. 감사합니다!", now.minusDays(5)));
-        messages.put(completed.chatRoomId, completedMessages);
+        seedMessages(completed, completedMessages);
 
         // 삭제된 글의 채팅 — 읽기 전용으로 보존(R-24).
         ChatRoomInfo deleted = room(nextRoomId.getAndIncrement(), 8, "텀블러",
@@ -570,6 +580,6 @@ public final class MockApiClient implements ApiClient {
                 ME, "siheun", "초록색 텀블러 혹시 뚜껑도 같이 있었나요?", now.minusDays(8)));
         deletedMessages.add(new Message(nextMessageId.getAndIncrement(), deleted.chatRoomId,
                 JUNSEO, "junseo", "확인해 보겠습니다.", now.minusDays(7)));
-        messages.put(deleted.chatRoomId, deletedMessages);
+        seedMessages(deleted, deletedMessages);
     }
 }
