@@ -1,11 +1,10 @@
 # LostHub 프론트 — 담당 2 화면
 
-Figma "찾아드림 화면" 기준으로 만든 Java Swing 화면입니다. (JDK 17 이상, 외부 라이브러리 없음)
 
 ## 실행
 - Mac/Linux: `./run.sh`  /  Windows: `run.bat`
-- 열리는 창은 개발용 임시 틀(`dev/DevMain`)입니다. 홈 화면의 버튼으로 각 화면과 팝업을 열어 볼 수 있어요.
-- 서버가 없어서 `FakeApiClient`가 Figma 예시 데이터로 대신 답합니다. 등록·수정·완료·삭제는 프로그램을 켜 둔 동안만 유지돼요.
+- 열리는 창은 개발용 임시 틀(`dev/DevMain`)입니다. 홈 화면의 버튼으로 각 화면과 팝업을 열어 볼 수 있음.
+- 서버가 없어서 `FakeApiClient`가 Figma 예시 데이터로 대신 답합니다. 등록·수정·완료·삭제는 프로그램을 켜 둔 동안만 유지.
 - 자체 점검: `java -cp out losthub.dev.SelfTest` (사진 검사·완료/삭제 규칙 17항목)
 
 ## 폴더
@@ -24,7 +23,7 @@ src/losthub/
 ## 담당 1과 합칠 때 (겹치는 부분)
 | 항목 | 지금 | 합칠 때 |
 |---|---|---|
-| `Navigator` | 인터페이스만 있음 | 담당 1의 화면 전환 장치가 구현. 메서드 이름은 같이 정해서 고치세요 |
+| `Navigator` | 인터페이스만 있음 | 담당 1의 화면 전환 장치가 구현. 메서드 이름은 같이 정해서 고치기|
 | `Theme` | `ui/common/Theme` | 한쪽으로 통일 (색상값은 Figma와 동일) |
 | `PostCard` | `ui/common/PostCard` | 메인·검색 결과 카드와 하나로 통일 |
 | `Session` | `api/Session` | 담당 1의 로그인 세션 보관과 통합 |
