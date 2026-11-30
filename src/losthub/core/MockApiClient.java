@@ -215,8 +215,10 @@ public final class MockApiClient implements ApiClient {
         BufferedImage img = new BufferedImage(480, 360, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        Color a = Color.getHSBColor((seed % 360) / 360f, 0.28f, 0.95f);
-        Color b = Color.getHSBColor(((seed % 360) + 40) / 360f, 0.42f, 0.78f);
+        // 시안의 올리브·녹색 범위 안에서만 색을 고른다.
+        float hue = 0.12f + (seed % 40) / 400f;
+        Color a = Color.getHSBColor(hue, 0.22f, 0.94f);
+        Color b = Color.getHSBColor(hue + 0.03f, 0.38f, 0.74f);
         g.setPaint(new GradientPaint(0, 0, a, 480, 360, b));
         g.fillRect(0, 0, 480, 360);
         g.setColor(new Color(255, 255, 255, 110));

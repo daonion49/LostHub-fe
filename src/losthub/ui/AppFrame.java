@@ -124,7 +124,6 @@ public final class AppFrame extends JFrame implements Nav {
     @Override
     public void showMain() {
         if (requireLogin()) {
-            topBar.setKeyword(null);
             show(MAIN);
         }
     }
@@ -134,7 +133,6 @@ public final class AppFrame extends JFrame implements Nav {
         if (!requireLogin()) {
             return;
         }
-        topBar.setKeyword(keyword);
         ((SearchScreen) screens.get(SEARCH)).setKeyword(keyword);
         show(SEARCH);
     }
@@ -187,7 +185,6 @@ public final class AppFrame extends JFrame implements Nav {
     public void logout() {
         Api.get().logout();          // 서버 세션 무효화(목업에서는 소켓 정리)
         Session.clear();             // 클라이언트 세션 ID 삭제(UC-01 S2)
-        topBar.setKeyword(null);
         showLogin();
     }
 

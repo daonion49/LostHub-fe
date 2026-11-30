@@ -58,6 +58,8 @@ public final class SearchScreen implements Screen {
     private final ChipBar<Tab> tabs;
 
     private final JLabel summary = Theme.sub("");
+    private final losthub.ui.comp.HintTextField searchField =
+            new losthub.ui.comp.HintTextField("물품명·특징·설명으로 검색", 18);
     private final FlatButton filterToggle = FlatButton.secondary("필터").withHeight(32);
     private final FlatButton resetButton = FlatButton.ghost("필터 초기화").withHeight(32);
 
@@ -94,8 +96,15 @@ public final class SearchScreen implements Screen {
         left.add(Theme.title("검색 결과"));
         left.add(summary);
 
+        searchField.withHeight(36);
+        FlatButton go = FlatButton.primary("검색").withHeight(36);
+        go.addActionListener(e -> submitSearch());
+        searchField.addActionListener(e -> submitSearch());
+
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         right.setOpaque(false);
+        right.add(searchField);
+        right.add(go);
         right.add(resetButton);
         right.add(filterToggle);
 
@@ -121,9 +130,16 @@ public final class SearchScreen implements Screen {
         return box;
     }
 
-    /** 상단 바 검색칸에서 넘어온 검색어를 받는다. */
+    /** 메인 화면 검색칸에서 넘어온 검색어를 받는다. */
     public void setKeyword(String keyword) {
         request.keyword(keyword);
+        searchField.setText(keyword == null ? "" : keyword);
+    }
+
+    /** 이 화면의 검색칸으로 다시 검색한다. */
+    private void submitSearch() {
+        request.keyword(searchField.value());
+        reload();
     }
 
     @Override
