@@ -26,12 +26,19 @@ public final class Badge extends JLabel {
 
     private final Color fill;
 
+    /** fe2 Badge 와 같은 치수: 글자 12pt 굵게, 좌우 여백 10, 높이 24의 알약. */
     public Badge(String text, Color fill, Color textColor) {
         super(text, SwingConstants.CENTER);
         this.fill = fill;
-        setFont(Theme.TINY.deriveFont(java.awt.Font.BOLD));
+        setFont(Theme.font(java.awt.Font.BOLD, 12));
         setForeground(textColor);
-        setBorder(Theme.pad(4, 10, 4, 10));
+        setBorder(Theme.pad(0, 10, 0, 10));
+    }
+
+    @Override
+    public Dimension getPreferredSize() {
+        java.awt.FontMetrics fm = getFontMetrics(getFont());
+        return new Dimension(fm.stringWidth(getText()) + 20, 24);
     }
 
     /** 연한 배경 + 같은 색 글자(보조 정보용). */
@@ -46,16 +53,16 @@ public final class Badge extends JLabel {
                 : new Badge(type.label(), Theme.LOST, Color.WHITE);
     }
 
-    /** 진행 상태 배지. */
+    /** 진행 상태 배지. fe2 와 같이 모래색 바탕에 진행 중은 녹색, 완료는 회색 글자. */
     public static Badge ofStatus(PostStatus status) {
         return status == PostStatus.ACTIVE
-                ? new Badge(status.label(), Theme.OLIVE, Theme.OLIVE_TEXT)
-                : new Badge(status.label(), new Color(0xECECEA), Theme.DONE);
+                ? new Badge(status.label(), Theme.OLIVE, Theme.PRIMARY)
+                : new Badge(status.label(), Theme.OLIVE, Theme.TEXT_SUB);
     }
 
     /** 삭제된 글 배지. */
     public static Badge deleted() {
-        return new Badge("삭제됨", new Color(0xF7E2E0), Theme.DANGER);
+        return new Badge("삭제됨", Theme.OLIVE, Theme.DANGER);
     }
 
     /** 게시글에 맞는 상태 배지(삭제 > 완료 > 진행 중). */
