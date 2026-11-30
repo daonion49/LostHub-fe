@@ -18,7 +18,6 @@ import java.util.function.Consumer;
 
 import javax.swing.JComponent;
 
-import losthub.model.Category;
 import losthub.model.Post;
 import losthub.model.PostStatus;
 import losthub.model.PostType;
@@ -191,12 +190,34 @@ public final class PostCard extends JComponent {
         g2.setFont(Theme.BODY);
         fm = g2.getFontMetrics();
         y += fm.getHeight() + 6;
-        g2.drawString(clip(fm, post.featureSummary(60), maxWidth), PAD, y);
+        g2.drawString(clip(fm, featureSummary(post), maxWidth), PAD, y);
 
         g2.setFont(Theme.SMALL);
         fm = g2.getFontMetrics();
         y += fm.getHeight() + 4;
-        g2.drawString(clip(fm, post.placeAndDateLine(), maxWidth), PAD, y);
+        g2.drawString(clip(fm, placeAndDate(post), maxWidth), PAD, y);
+    }
+
+    /** '장소 · 날짜' 한 줄. 선택 입력이 비면 '미지정/미입력'으로 보여 준다. */
+    private static String placeAndDate(Post post) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(post.place == null || post.place.isBlank() ? "미지정" : post.place);
+        if (post.placeDetail != null && !post.placeDetail.isBlank()) {
+            sb.append(' ').append(post.placeDetail);
+        }
+        sb.append("  ·  ");
+        sb.append(post.eventDate == null ? "날짜 미입력" : post.eventDate.toString());
+        return sb.toString();
+    }
+
+    /** 특징 요약(R-13). 특징이 비면 상세 설명을 대신 쓴다. */
+    private static String featureSummary(Post post) {
+        String base = post.features != null && !post.features.isBlank()
+                ? post.features : post.description;
+        if (base == null || base.isBlank()) {
+            return "특징 미입력";
+        }
+        return base.replaceAll("\s+", " ").trim();
     }
 
     /** 폭을 넘으면 말줄임표를 붙인다. */

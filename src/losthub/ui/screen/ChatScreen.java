@@ -92,8 +92,8 @@ public final class ChatScreen implements Screen {
         sendButton.addActionListener(e -> trySend());
         input.addActionListener(e -> trySend());
         openPostButton.addActionListener(e -> {
-            if (currentRoom != null && !currentRoom.isPostDeleted()) {
-                nav.showPostDetail(currentRoom.postId());
+            if (currentRoom != null && !currentRoom.postDeleted) {
+                nav.showPostDetail(currentRoom.postId);
             }
         });
         setRoomControlsEnabled(false, null);
@@ -288,9 +288,9 @@ public final class ChatScreen implements Screen {
 
         // 이전에 보고 있던 방이 있으면 계속 열어 둔다.
         if (currentRoom != null) {
-            highlightSelected(currentRoom.chatRoomId());
+            highlightSelected(currentRoom.chatRoomId);
             for (ChatRoomInfo room : rooms) {
-                if (room.chatRoomId() == currentRoom.chatRoomId()) {
+                if (room.chatRoomId == currentRoom.chatRoomId) {
                     currentRoom = room;
                     applyRoomHeader(room);
                     break;
@@ -301,7 +301,7 @@ public final class ChatScreen implements Screen {
 
     private void highlightSelected(long chatRoomId) {
         for (ChatRoomRow row : rows) {
-            row.setSelected(row.room().chatRoomId() == chatRoomId);
+            row.setSelected(row.room().chatRoomId == chatRoomId);
         }
     }
 
@@ -312,7 +312,7 @@ public final class ChatScreen implements Screen {
     private void openRoom(ChatRoomInfo room) {
         currentRoom = room;
         shownMessageIds.clear();
-        highlightSelected(room.chatRoomId());
+        highlightSelected(room.chatRoomId);
         applyRoomHeader(room);
 
         messagePanel.removeAll();
@@ -320,11 +320,11 @@ public final class ChatScreen implements Screen {
         messagePanel.revalidate();
         messagePanel.repaint();
 
-        long roomId = room.chatRoomId();
+        long roomId = room.chatRoomId;
         Async.run(
                 () -> Api.get().getMessages(roomId),
                 messages -> {
-                    if (currentRoom == null || currentRoom.chatRoomId() != roomId) {
+                    if (currentRoom == null || currentRoom.chatRoomId != roomId) {
                         return;         // 그 사이에 다른 방으로 옮겼으면 버린다.
                     }
                     messagePanel.removeAll();
@@ -348,11 +348,11 @@ public final class ChatScreen implements Screen {
     }
 
     private void applyRoomHeader(ChatRoomInfo room) {
-        roomTitle.setText(room.otherUsername() + " 님과의 대화");
-        roomSubtitle.setText("게시글: " + room.postTitle());
-        openPostButton.setVisible(!room.isPostDeleted());
+        roomTitle.setText(room.otherUsername + " 님과의 대화");
+        roomSubtitle.setText("게시글: " + room.postTitle);
+        openPostButton.setVisible(!room.postDeleted);
 
-        String readOnly = room.readOnlyNotice();
+        String readOnly = readOnlyNotice(room);
         if (readOnly != null) {
             guideBar.setBackground(new Color(0xFDF2E9));
             guideLabel.setForeground(new Color(0x9A5B00));
@@ -364,6 +364,17 @@ public final class ChatScreen implements Screen {
         }
         guideBar.setVisible(true);
         setRoomControlsEnabled(!room.isReadOnly(), readOnly);
+    }
+
+    /** 읽기 전용인 이유를 알리는 문구. 메시지를 보낼 수 있으면 null(R-20). */
+    private static String readOnlyNotice(ChatRoomInfo room) {
+        if (room.postDeleted) {
+            return "삭제된 게시글의 대화입니다. 기존 메시지만 확인할 수 있습니다.";
+        }
+        if (room.postStatus == losthub.model.PostStatus.COMPLETED) {
+            return "완료된 게시글의 대화입니다. 새 메시지를 보낼 수 없습니다.";
+        }
+        return null;
     }
 
     private void clearRoomView() {
@@ -401,7 +412,7 @@ public final class ChatScreen implements Screen {
             return;
         }
         if (currentRoom.isReadOnly()) {
-            Dialogs.error(root, currentRoom.readOnlyNotice());
+            Dialogs.error(root, readOnlyNotice(currentRoom));
             return;
         }
         String text = input.getText();
@@ -415,10 +426,10 @@ public final class ChatScreen implements Screen {
         input.setText("");
 
         // WebSocket 이 열려 있으면 그쪽으로, 아니면 HTTP 로 보낸다.
-        if (socket != null && socket.isOpen() && socket.send(currentRoom.chatRoomId(), content)) {
+        if (socket != null && socket.isOpen() && socket.send(currentRoom.chatRoomId, content)) {
             return;
         }
-        long roomId = currentRoom.chatRoomId();
+        long roomId = currentRoom.chatRoomId;
         sendButton.setEnabled(false);
         Async.run(
                 () -> Api.get().sendMessage(roomId, content),
@@ -435,7 +446,7 @@ public final class ChatScreen implements Screen {
 
     /** 서버에서 온 메시지를 화면에 더한다. 같은 메시지를 두 번 그리지 않는다. */
     private void showIncoming(Message message) {
-        if (currentRoom == null || message.chatRoomId() != currentRoom.chatRoomId()) {
+        if (currentRoom == null || message.chatRoomId != currentRoom.chatRoomId) {
             loadRooms();        // 다른 방 메시지면 목록 미리보기만 갱신한다
             return;
         }
@@ -446,7 +457,7 @@ public final class ChatScreen implements Screen {
     }
 
     private void appendBubble(Message message) {
-        if (message.messageId() != 0 && !shownMessageIds.add(message.messageId())) {
+        if (message.messageId != 0 && !shownMessageIds.add(message.messageId)) {
             return;
         }
         // 안내 문구만 있던 상태면 지운다.

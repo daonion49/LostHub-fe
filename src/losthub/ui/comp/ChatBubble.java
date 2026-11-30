@@ -29,13 +29,13 @@ public final class ChatBubble extends JPanel {
         setOpaque(false);
         boolean mine = message.isMine(myUserId);
 
-        Bubble bubble = new Bubble(message.content(), mine);
+        Bubble bubble = new Bubble(message.content, mine);
         JPanel column = new JPanel(new BorderLayout(0, 3));
         column.setOpaque(false);
         column.add(bubble, BorderLayout.CENTER);
 
-        String meta = (mine ? "나" : message.senderName() == null ? "상대" : message.senderName())
-                + "  ·  " + (message.sentAt() == null ? "" : message.sentAt().format(TIME));
+        String meta = (mine ? "나" : message.senderName == null ? "상대" : message.senderName)
+                + "  ·  " + (message.sentAt == null ? "" : message.sentAt.format(TIME));
         JPanel metaRow = new JPanel(new FlowLayout(mine ? FlowLayout.RIGHT : FlowLayout.LEFT, 0, 0));
         metaRow.setOpaque(false);
         metaRow.add(Theme.label(meta, Theme.TINY, Theme.TEXT_FAINT));
