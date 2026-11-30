@@ -17,6 +17,7 @@ import java.util.Map;
 import losthub.model.ChatRoomInfo;
 import losthub.model.Message;
 import losthub.model.Post;
+import losthub.model.PostForm;
 import losthub.model.PostSearchRequest;
 
 /**
@@ -111,6 +112,45 @@ public final class HttpApiClient implements ApiClient {
     public Post getPost(long postId) throws ApiException {
         String raw = send(request(Endpoints.post(postId)).GET().build());
         return Post.fromJson(Json.asObject(Json.parse(raw)));
+    }
+
+    // ------------------------------------------------------------------
+    // 게시글 등록·수정·완료·삭제, MY 페이지 — 백엔드 API 명세가 오면 채운다.
+    // 사진 업로드 방식(multipart / 파일별)과 경로가 정해져야 한다.
+    // ------------------------------------------------------------------
+
+    private static ApiException notSpecified(String what) {
+        return new ApiException(501, "NOT_SPECIFIED", what + " API 는 아직 서버 명세와 연결하지 않았습니다.", null);
+    }
+
+    @Override
+    public Post createPost(PostForm form) throws ApiException {
+        throw notSpecified("게시글 등록");
+    }
+
+    @Override
+    public Post updatePost(long postId, PostForm form) throws ApiException {
+        throw notSpecified("게시글 수정");
+    }
+
+    @Override
+    public void completePost(long postId) throws ApiException {
+        throw notSpecified("게시글 완료 처리");
+    }
+
+    @Override
+    public void deletePost(long postId) throws ApiException {
+        throw notSpecified("게시글 삭제");
+    }
+
+    @Override
+    public List<Post> getMyPosts() throws ApiException {
+        throw notSpecified("내가 등록한 글 목록");
+    }
+
+    @Override
+    public List<Post> getContactedPosts() throws ApiException {
+        throw notSpecified("내가 연락한 글 목록");
     }
 
     // ------------------------------------------------------------------

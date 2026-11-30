@@ -25,6 +25,8 @@ public final class App {
         applyLookAndFeel();
         Theme.install();
 
+        losthub.api.Api.use(new losthub.api.CoreBridgeApiClient());   // fe2 화면 → fe1 서버 창구
+
         System.out.println("[LostHub] 접속 대상: " + Api.get().describeTarget());
 
         SwingUtilities.invokeLater(() -> new AppFrame().setVisible(true));

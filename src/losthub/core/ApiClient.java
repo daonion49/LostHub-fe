@@ -5,6 +5,7 @@ import java.util.List;
 import losthub.model.ChatRoomInfo;
 import losthub.model.Message;
 import losthub.model.Post;
+import losthub.model.PostForm;
 import losthub.model.PostSearchRequest;
 
 /**
@@ -39,6 +40,26 @@ public interface ApiClient {
 
     /** 게시글 상세 조회(R-14). 삭제된 글은 서버가 거부한다(UC-04 E1). */
     Post getPost(long postId) throws ApiException;
+
+    // --- F-02 게시글 등록·관리 (fe2 화면이 쓰는 부분) -----------------------
+
+    /** 게시글 등록(사진 포함). 합친 뒤 백엔드 API 명세에 맞춰 HttpApiClient 를 채운다. */
+    Post createPost(PostForm form) throws ApiException;
+
+    /** 게시글 수정. 유지할 기존 사진 주소 + 새로 올릴 사진 파일. 완료된 글·남의 글은 서버가 거부한다. */
+    Post updatePost(long postId, PostForm form) throws ApiException;
+
+    /** 완료 처리(되돌릴 수 없음). */
+    void completePost(long postId) throws ApiException;
+
+    /** 삭제(소프트 삭제). */
+    void deletePost(long postId) throws ApiException;
+
+    /** 내가 등록한 글(삭제된 글 제외). */
+    List<Post> getMyPosts() throws ApiException;
+
+    /** 내가 연락한 글(채팅방이 있는 글, 완료 포함·삭제 제외). */
+    List<Post> getContactedPosts() throws ApiException;
 
     // --- F-04 채팅 ------------------------------------------------------
 

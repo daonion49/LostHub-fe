@@ -15,12 +15,14 @@ import losthub.core.Api;
 import losthub.core.ApiException;
 import losthub.core.Session;
 import losthub.model.ChatRoomInfo;
+import losthub.model.Post;
 import losthub.model.PostType;
+import losthub.ui.my.MyPagePanel;
+import losthub.ui.post.PostDetailPanel;
+import losthub.ui.post.PostFormPanel;
 import losthub.ui.screen.ChatScreen;
 import losthub.ui.screen.LoginScreen;
 import losthub.ui.screen.MainScreen;
-import losthub.ui.screen.PlaceholderScreen;
-import losthub.ui.screen.PostDetailScreen;
 import losthub.ui.screen.SearchScreen;
 import losthub.ui.screen.SignUpScreen;
 
@@ -29,7 +31,7 @@ import losthub.ui.screen.SignUpScreen;
  *
  * <p>모든 서비스 화면은 로그인 후에만 열리고, 세션이 없으면 로그인 화면으로 돌린다(R-03).
  */
-public final class AppFrame extends JFrame implements Nav {
+public final class AppFrame extends JFrame implements Nav, Navigator {
 
     private static final long serialVersionUID = 1L;
 
@@ -72,8 +74,6 @@ public final class AppFrame extends JFrame implements Nav {
         register(MAIN, new MainScreen(this));
         register(SEARCH, new SearchScreen(this));
         register(CHAT, new ChatScreen(this));
-        register(MY_PAGE, PlaceholderScreen.myPage(this));
-        register(POST_FORM, PlaceholderScreen.postForm(this));
 
         showLogin();
     }
@@ -83,6 +83,15 @@ public final class AppFrame extends JFrame implements Nav {
         content.add(screen.component(), key);
     }
 
+    /** 같은 자리의 화면을 새로 만든 것으로 바꿔 끼운다(이전 내용이 남지 않도록). */
+    private void replace(String key, Screen screen) {
+        Screen previous = screens.remove(key);
+        if (previous != null) {
+            content.remove(previous.component());
+        }
+        register(key, screen);
+    }
+
     private void show(String key) {
         Screen next = screens.get(key);
         if (next == null) {
@@ -90,8 +99,8 @@ public final class AppFrame extends JFrame implements Nav {
         }
         if (showing != null && showing != next) {
             showing.onHide();
-            if (showingKey != null && !goingBack) {
-                history.push(showingKey);       // goBack() 에서 쓴다
+            if (showingKey != null && !goingBack && !POST_FORM.equals(showingKey)) {
+                history.push(showingKey);       // goBack() 에서 쓴다 (등록·수정 화면은 기록하지 않는다)
             }
         }
         showing = next;
@@ -149,12 +158,8 @@ public final class AppFrame extends JFrame implements Nav {
         if (!requireLogin()) {
             return;
         }
-        // 상세 화면은 글마다 새로 만든다(이전 글 내용이 남지 않도록).
-        Screen previous = screens.remove(DETAIL);
-        if (previous != null) {
-            content.remove(previous.component());
-        }
-        register(DETAIL, new PostDetailScreen(this, postId));
+        // 상세 화면은 글마다 새로 만든다(이전 글 내용이 남지 않도록). fe2 의 상세 화면을 쓴다.
+        replace(DETAIL, new PanelScreen(new PostDetailPanel(this, postId), "게시글"));
         show(DETAIL);
     }
 
@@ -177,6 +182,7 @@ public final class AppFrame extends JFrame implements Nav {
     @Override
     public void showMyPage() {
         if (requireLogin()) {
+            replace(MY_PAGE, new PanelScreen(new MyPagePanel(this), "MY 페이지"));
             show(MY_PAGE);
         }
     }
@@ -184,14 +190,16 @@ public final class AppFrame extends JFrame implements Nav {
     @Override
     public void showPostForm(PostType type) {
         if (requireLogin()) {
+            String title = type == PostType.LOST ? "분실물 등록" : "습득물 등록";
+            replace(POST_FORM, new PanelScreen(new PostFormPanel(this, type), title));
             show(POST_FORM);
         }
     }
 
     @Override
-    public void showPostEdit(losthub.model.Post post) {
-        // 수정도 등록 화면을 그대로 쓴다. 화면이 붙으면 post 를 넘겨 채워 주면 된다.
+    public void showPostEdit(Post post) {
         if (requireLogin()) {
+            replace(POST_FORM, new PanelScreen(new PostFormPanel(this, post), "글 수정"));
             show(POST_FORM);
         }
     }
@@ -211,6 +219,25 @@ public final class AppFrame extends JFrame implements Nav {
             }
         }
         showMain();
+    }
+
+    // ------------------------------------------------------------------
+    // Navigator (fe2 화면이 부르는 약속). 나머지 메서드는 Nav 쪽과 같은 이름이라 그대로 쓴다.
+    // ------------------------------------------------------------------
+
+    @Override
+    public void goHome() {
+        showMain();
+    }
+
+    /** 상세 화면의 「채팅으로 문의하기」. 방을 열고(또는 기존 방을 찾고) 채팅 화면으로 간다. */
+    @Override
+    public void openChatForPost(long postId) {
+        if (!requireLogin()) {
+            return;
+        }
+        Async.run(() -> Api.get().openChat(postId), this::openChatRoom,
+                err -> handleApiError(this, err));
     }
 
     @Override

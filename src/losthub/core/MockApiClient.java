@@ -24,6 +24,7 @@ import losthub.model.ChatRoomInfo;
 import losthub.model.Message;
 import losthub.model.PlaceGroup;
 import losthub.model.Post;
+import losthub.model.PostForm;
 import losthub.model.PostSearchRequest;
 import losthub.model.PostStatus;
 import losthub.model.PostType;
@@ -201,6 +202,133 @@ public final class MockApiClient implements ApiClient {
         messages.get(chatRoomId).add(saved);
         replaceRoom(room, saved);
         return saved;
+    }
+
+
+    // ------------------------------------------------------------------
+    // 게시글 등록·수정·완료·삭제, MY 페이지 (fe2 화면)
+    // ------------------------------------------------------------------
+
+    @Override
+    public synchronized Post createPost(PostForm form) throws ApiException {
+        requireSession();
+        sleep(250);
+        long me = Session.currentUserId();
+        Post p = new Post();
+        p.id = nextPostId();
+        p.authorId = me;
+        p.authorName = nameOf(me);
+        p.createdAt = LocalDateTime.now();
+        applyForm(p, form, true);
+        posts.add(p);
+        return p;
+    }
+
+    @Override
+    public synchronized Post updatePost(long postId, PostForm form) throws ApiException {
+        requireSession();
+        sleep(250);
+        Post p = ownPost(postId);
+        if (p.status == PostStatus.COMPLETED) {
+            throw new ApiException(400, "POST_COMPLETED", "완료된 게시글은 수정할 수 없습니다.", null);
+        }
+        applyForm(p, form, false);
+        return p;
+    }
+
+    @Override
+    public synchronized void completePost(long postId) throws ApiException {
+        requireSession();
+        sleep(200);
+        Post p = ownPost(postId);
+        p.status = PostStatus.COMPLETED;
+        for (ChatRoomInfo r : rooms) {
+            if (r.postId == postId) {
+                r.postStatus = PostStatus.COMPLETED;   // 채팅은 읽기 전용으로 바뀐다(R-20)
+            }
+        }
+    }
+
+    @Override
+    public synchronized void deletePost(long postId) throws ApiException {
+        requireSession();
+        sleep(200);
+        Post p = ownPost(postId);
+        p.deleted = true;
+    }
+
+    @Override
+    public synchronized List<Post> getMyPosts() throws ApiException {
+        requireSession();
+        sleep(150);
+        long me = Session.currentUserId();
+        List<Post> out = new ArrayList<>();
+        for (Post p : posts) {
+            if (p.authorId == me && !p.deleted) {
+                out.add(p);
+            }
+        }
+        out.sort(Comparator.comparing((Post p) -> p.createdAt,
+                Comparator.nullsFirst(Comparator.<LocalDateTime>naturalOrder())).reversed());
+        return out;
+    }
+
+    @Override
+    public synchronized List<Post> getContactedPosts() throws ApiException {
+        requireSession();
+        sleep(150);
+        List<Post> out = new ArrayList<>();
+        for (ChatRoomInfo r : rooms) {
+            Post p = findPost(r.postId);
+            if (p != null && !p.deleted && !out.contains(p)) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    private long nextPostId() {
+        long max = 0;
+        for (Post p : posts) {
+            max = Math.max(max, p.id);
+        }
+        return max + 1;
+    }
+
+    /** 내가 쓴 글만 돌려준다. 없거나 삭제됐으면 404, 남의 글이면 403. */
+    private Post ownPost(long postId) throws ApiException {
+        Post p = findPost(postId);
+        if (p == null || p.deleted) {
+            throw new ApiException(404, "POST_NOT_FOUND", "삭제되었거나 존재하지 않는 게시글입니다.", null);
+        }
+        if (p.authorId != Session.currentUserId()) {
+            throw new ApiException(403, "FORBIDDEN", "내가 쓴 글만 고칠 수 있습니다.", null);
+        }
+        return p;
+    }
+
+    private void applyForm(Post p, PostForm f, boolean creating) {
+        if (creating) {
+            p.type = f.type;                       // 수정 때는 습득/분실 구분을 바꿀 수 없다
+            p.status = PostStatus.ACTIVE;
+        }
+        p.title = f.title;
+        p.category = f.category;
+        p.place = f.place;
+        p.eventDate = f.eventDate;
+        p.features = f.features == null ? "" : f.features;
+        p.description = f.description == null ? "" : f.description;
+        List<String> urls = new ArrayList<>();
+        if (f.keptImageUrls != null) {
+            urls.addAll(f.keptImageUrls);          // 목록에서 빠진 기존 사진은 삭제된 것
+        }
+        int n = 0;
+        if (f.newImages != null) {
+            for (java.io.File ignored : f.newImages) {
+                urls.add("mock://upload/" + p.id + "/" + System.nanoTime() + "-" + (n++));
+            }
+        }
+        p.imageUrls = urls;
     }
 
     // ------------------------------------------------------------------
