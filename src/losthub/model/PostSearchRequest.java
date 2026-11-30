@@ -139,22 +139,22 @@ public final class PostSearchRequest {
 
         List<Post> out = new ArrayList<>();
         for (Post p : source) {
-            if (p.isDeleted() || p.status() != PostStatus.ACTIVE) {
+            if (p.deleted || p.status != PostStatus.ACTIVE) {
                 continue;
             }
-            if (type != null && p.type() != type) {
+            if (type != null && p.type != type) {
                 continue;
             }
-            if (!category().isAll() && p.category() != category()) {
+            if (!category().isAll() && p.category != category()) {
                 continue;
             }
-            if (!location().isAll() && p.location() != location()) {
+            if (!location().isAll() && !location().matches(p.place)) {
                 continue;
             }
             if (from != null) {
-                if (p.eventDate() == null
-                        || p.eventDate().isBefore(from)
-                        || p.eventDate().isAfter(to)) {
+                if (p.eventDate == null
+                        || p.eventDate.isBefore(from)
+                        || p.eventDate.isAfter(to)) {
                     continue;
                 }
             }
@@ -164,15 +164,15 @@ public final class PostSearchRequest {
             out.add(p);
         }
         out.sort(Comparator.comparing(
-                (Post p) -> p.createdAt() == null ? LocalDateTime.MIN : p.createdAt()).reversed());
+                (Post p) -> p.createdAt == null ? LocalDateTime.MIN : p.createdAt).reversed());
         return out;
     }
 
     /** 물품명·특징·상세 설명을 대소문자 구분 없이 부분 일치로 본다(R-09). */
     private static boolean matchesKeyword(Post p, String lowerKeyword) {
-        return contains(p.itemName(), lowerKeyword)
-                || contains(p.features(), lowerKeyword)
-                || contains(p.description(), lowerKeyword);
+        return contains(p.title, lowerKeyword)
+                || contains(p.features, lowerKeyword)
+                || contains(p.description, lowerKeyword);
     }
 
     private static boolean contains(String field, String lowerKeyword) {

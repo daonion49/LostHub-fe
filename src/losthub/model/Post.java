@@ -3,80 +3,79 @@ package losthub.model;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
 import losthub.core.Json;
 
 /**
- * 게시글(PostResponse). 보고서 50쪽 요청·응답 데이터 표를 따른다.
+ * 게시글 한 건. 필드 이름과 모양은 팀원(강다언)의 fe2 `model/Post` 에 맞췄다 —
+ * 공개 필드를 직접 읽고 쓰며, 서버 JSON 키와 1:1로 맞춘다.
  *
- * <p>category·location·eventDate 같은 선택 입력은 값이 없을 수 있으므로 표시할 때 처리한다(51쪽).
+ * <p>fe2 에 없던 필드 세 개를 더 두었다. 합칠 때 함께 가져가야 한다.
+ * <ul>
+ *   <li>{@link #createdAt} — 목록을 등록 시각 최신순으로 정렬하는 데 쓴다(R-11).
+ *   <li>{@link #deleted} — 삭제된 글의 채팅을 읽기 전용으로 바꾸는 데 쓴다(R-20, R-24).
+ *   <li>{@link #placeDetail} — 세부 위치. 없으면 null.
+ * </ul>
+ *
+ * <p>category·place·eventDate 같은 선택 입력은 값이 없으면 null 이다(fe2 와 같은 약속).
  */
-public final class Post {
+public class Post {
 
-    private final long postId;
-    private final long authorId;
-    private final String authorName;
-    private final PostType type;
-    private final String itemName;
-    private final Category category;
-    private final PlaceGroup location;
-    private final String placeDetail;
-    private final LocalDate eventDate;
-    private final String features;
-    private final String description;
-    private final PostStatus status;
-    private final boolean deleted;
-    private final List<String> imageUrls;
-    private final LocalDateTime createdAt;
+    public long id;
+    public PostType type;
+    public PostStatus status = PostStatus.ACTIVE;
+    public String title;
+    public Category category;          // null = 미지정
+    public String place;               // null = 미지정
+    public String placeDetail;         // null = 미입력 (fe1 추가)
+    public LocalDate eventDate;        // 분실·습득한 날짜. null = 미입력
+    public String features = "";       // 특징 (선택)
+    public String description = "";    // 상세 설명 (선택)
+    public long authorId;
+    public String authorName;
+    public List<String> imageUrls = new ArrayList<>();
+    public LocalDateTime createdAt;    // 등록 시각 (fe1 추가)
+    public boolean deleted;            // 소프트 삭제 여부 (fe1 추가)
 
-    private Post(Builder b) {
-        this.postId = b.postId;
-        this.authorId = b.authorId;
-        this.authorName = b.authorName;
-        this.type = b.type == null ? PostType.FOUND : b.type;
-        this.itemName = b.itemName == null ? "" : b.itemName;
-        this.category = b.category == null ? Category.UNSPECIFIED : b.category;
-        this.location = b.location == null ? PlaceGroup.UNSPECIFIED : b.location;
-        this.placeDetail = b.placeDetail;
-        this.eventDate = b.eventDate;
-        this.features = b.features;
-        this.description = b.description;
-        this.status = b.status == null ? PostStatus.ACTIVE : b.status;
-        this.deleted = b.deleted;
-        this.imageUrls = b.imageUrls == null
-                ? Collections.<String>emptyList()
-                : Collections.unmodifiableList(new ArrayList<>(b.imageUrls));
-        this.createdAt = b.createdAt;
+    public boolean isCompleted() {
+        return status == PostStatus.COMPLETED;
     }
 
-    public static Builder builder() {
-        return new Builder();
+    /** 카드·썸네일에 크게 보여줄 한 글자 (사진이 없을 때 대신 사용). */
+    public String initial() {
+        if (title == null || title.isBlank()) {
+            return "?";
+        }
+        return title.trim().substring(0, 1);
     }
 
     /** 서버 응답(JSON 객체)에서 만든다. */
     public static Post fromJson(Map<String, Object> m) {
-        return builder()
-                .postId(Json.num(m, "postId", 0))
-                .authorId(Json.num(m, "authorId", 0))
-                .authorName(Json.str(m, "authorUsername") != null
-                        ? Json.str(m, "authorUsername")
-                        : Json.str(m, "authorName"))
-                .type(PostType.from(Json.str(m, "type")))
-                .itemName(Json.str(m, "itemName"))
-                .category(Category.from(Json.str(m, "category")))
-                .location(PlaceGroup.from(Json.str(m, "location")))
-                .placeDetail(Json.str(m, "placeDetail"))
-                .eventDate(parseDate(Json.str(m, "eventDate")))
-                .features(Json.str(m, "features"))
-                .description(Json.str(m, "description"))
-                .status(PostStatus.from(Json.str(m, "status")))
-                .deleted(Json.bool(m, "deleted", Json.str(m, "deletedAt") != null))
-                .imageUrls(Json.strings(m, "imageUrls"))
-                .createdAt(parseDateTime(Json.str(m, "createdAt")))
-                .build();
+        Post p = new Post();
+        p.id = Json.num(m, "id", Json.num(m, "postId", 0));
+        p.authorId = Json.num(m, "authorId", 0);
+        p.authorName = Json.str(m, "authorUsername") != null
+                ? Json.str(m, "authorUsername")
+                : Json.str(m, "authorName");
+        p.type = PostType.from(Json.str(m, "type"));
+        p.title = Json.str(m, "title") != null ? Json.str(m, "title") : Json.str(m, "itemName");
+        p.category = Category.from(Json.str(m, "category"));
+        p.place = Json.str(m, "place") != null ? Json.str(m, "place") : Json.str(m, "location");
+        p.placeDetail = Json.str(m, "placeDetail");
+        p.eventDate = parseDate(Json.str(m, "eventDate"));
+        p.features = orEmpty(Json.str(m, "features"));
+        p.description = orEmpty(Json.str(m, "description"));
+        p.status = PostStatus.from(Json.str(m, "status"));
+        p.deleted = Json.bool(m, "deleted", Json.str(m, "deletedAt") != null);
+        p.imageUrls = Json.strings(m, "imageUrls");
+        p.createdAt = parseDateTime(Json.str(m, "createdAt"));
+        return p;
+    }
+
+    private static String orEmpty(String v) {
+        return v == null ? "" : v;
     }
 
     private static LocalDate parseDate(String raw) {
@@ -102,79 +101,20 @@ public final class Post {
         }
     }
 
-    public long postId() {
-        return postId;
-    }
+    // ------------------------------------------------------------------
+    // 화면에서 쓰는 도우미
+    // ------------------------------------------------------------------
 
-    public long authorId() {
-        return authorId;
-    }
-
-    /** 작성자 아이디. 서버가 주지 않으면 null. */
-    public String authorName() {
-        return authorName;
-    }
-
-    public PostType type() {
-        return type;
-    }
-
-    public String itemName() {
-        return itemName;
-    }
-
-    public Category category() {
-        return category;
-    }
-
-    public PlaceGroup location() {
-        return location;
-    }
-
-    public String placeDetail() {
-        return placeDetail;
-    }
-
-    /** 실제 분실·습득 날짜. 사용자가 비워둘 수 있으므로 null 일 수 있다(R-07). */
-    public LocalDate eventDate() {
-        return eventDate;
-    }
-
-    public String features() {
-        return features;
-    }
-
-    public String description() {
-        return description;
-    }
-
-    public PostStatus status() {
-        return status;
-    }
-
-    public boolean isDeleted() {
-        return deleted;
-    }
-
-    /** 첨부 사진 주소(최대 3장). */
-    public List<String> imageUrls() {
-        return imageUrls;
-    }
-
-    public LocalDateTime createdAt() {
-        return createdAt;
-    }
-
-    /** 대표 사진. 없으면 null -> 화면에서 기본 이미지를 쓴다(R-13, A4). */
+    /** 대표 사진. 없으면 null -> 화면에서 기본 그림을 쓴다(R-13, UC-03 A4). */
     public String thumbnailUrl() {
-        return imageUrls.isEmpty() ? null : imageUrls.get(0);
+        return imageUrls == null || imageUrls.isEmpty() ? null : imageUrls.get(0);
     }
 
     /** 카드에 쓰는 '장소 · 날짜' 한 줄. 선택 입력이 비면 '미지정/미입력'으로 보여 준다. */
     public String placeAndDateLine() {
         StringBuilder sb = new StringBuilder();
-        sb.append(location == PlaceGroup.UNSPECIFIED ? "미지정" : location.label());
-        if (placeDetail != null && !placeDetail.isEmpty()) {
+        sb.append(place == null || place.isBlank() ? "미지정" : place);
+        if (placeDetail != null && !placeDetail.isBlank()) {
             sb.append(' ').append(placeDetail);
         }
         sb.append("  ·  ");
@@ -184,15 +124,15 @@ public final class Post {
 
     /** 카드에 쓰는 특징 요약(R-13). */
     public String featureSummary(int maxChars) {
-        String base = features != null ? features : description;
-        if (base == null || base.trim().isEmpty()) {
+        String base = features != null && !features.isBlank() ? features : description;
+        if (base == null || base.isBlank()) {
             return "특징 미입력";
         }
         String one = base.replaceAll("\\s+", " ").trim();
         return one.length() <= maxChars ? one : one.substring(0, maxChars) + "…";
     }
 
-    /** 내가 쓴 글인지. 관리 버튼 표시 판단에 쓰고, 서버에서도 다시 검사한다(보고서 51쪽). */
+    /** 내가 쓴 글인지. 관리 버튼 표시 판단에 쓰고, 서버에서도 다시 검사한다. */
     public boolean isMine(long myUserId) {
         return authorId != 0 && authorId == myUserId;
     }
@@ -200,102 +140,5 @@ public final class Post {
     /** 채팅을 새로 시작할 수 있는 글인지(R-16, UC-05 E1·E2). */
     public boolean canStartChat(long myUserId) {
         return status == PostStatus.ACTIVE && !deleted && !isMine(myUserId);
-    }
-
-    public static final class Builder {
-        private long postId;
-        private long authorId;
-        private String authorName;
-        private PostType type;
-        private String itemName;
-        private Category category;
-        private PlaceGroup location;
-        private String placeDetail;
-        private LocalDate eventDate;
-        private String features;
-        private String description;
-        private PostStatus status;
-        private boolean deleted;
-        private List<String> imageUrls;
-        private LocalDateTime createdAt;
-
-        public Builder postId(long v) {
-            this.postId = v;
-            return this;
-        }
-
-        public Builder authorId(long v) {
-            this.authorId = v;
-            return this;
-        }
-
-        public Builder authorName(String v) {
-            this.authorName = v;
-            return this;
-        }
-
-        public Builder type(PostType v) {
-            this.type = v;
-            return this;
-        }
-
-        public Builder itemName(String v) {
-            this.itemName = v;
-            return this;
-        }
-
-        public Builder category(Category v) {
-            this.category = v;
-            return this;
-        }
-
-        public Builder location(PlaceGroup v) {
-            this.location = v;
-            return this;
-        }
-
-        public Builder placeDetail(String v) {
-            this.placeDetail = v;
-            return this;
-        }
-
-        public Builder eventDate(LocalDate v) {
-            this.eventDate = v;
-            return this;
-        }
-
-        public Builder features(String v) {
-            this.features = v;
-            return this;
-        }
-
-        public Builder description(String v) {
-            this.description = v;
-            return this;
-        }
-
-        public Builder status(PostStatus v) {
-            this.status = v;
-            return this;
-        }
-
-        public Builder deleted(boolean v) {
-            this.deleted = v;
-            return this;
-        }
-
-        public Builder imageUrls(List<String> v) {
-            this.imageUrls = v;
-            return this;
-        }
-
-        public Builder createdAt(LocalDateTime v) {
-            this.createdAt = v;
-            return this;
-        }
-
-        public Post build() {
-            return new Post(this);
-        }
     }
 }

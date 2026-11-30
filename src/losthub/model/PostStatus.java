@@ -1,20 +1,21 @@
 package losthub.model;
 
-/** 처리 상태. 보고서 51쪽: PostStatus 는 ACTIVE 와 COMPLETED 를 구분한다. */
+/**
+ * 게시글 상태. 진행 중 → 완료 로만 바뀌고, 되돌릴 수 없다(R-21).
+ *
+ * <p>라벨을 공개 필드 {@code label} 로 두는 모양은 팀원(강다언)의 fe2 와 같다.
+ */
 public enum PostStatus {
     ACTIVE("진행 중"),
     COMPLETED("완료");
 
-    private final String label;
+    public final String label;
 
     PostStatus(String label) {
         this.label = label;
     }
 
-    public String label() {
-        return label;
-    }
-
+    /** 서버 값에서 변환한다. 알 수 없으면 진행 중으로 본다. */
     public static PostStatus from(String raw) {
         if (raw == null) {
             return ACTIVE;
@@ -26,5 +27,10 @@ public enum PostStatus {
             }
         }
         return ACTIVE;
+    }
+
+    @Override
+    public String toString() {
+        return label;
     }
 }

@@ -13,7 +13,7 @@ public enum Period {
     LAST_7("최근 7일", 6),
     LAST_30("최근 30일", 29);
 
-    private final String label;
+    public final String label;
     private final int daysBack;
 
     Period(String label, int daysBack) {
@@ -22,6 +22,11 @@ public enum Period {
     }
 
     public String label() {
+        return label;
+    }
+
+    @Override
+    public String toString() {
         return label;
     }
 

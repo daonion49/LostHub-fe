@@ -63,9 +63,9 @@ public final class MainScreen implements Screen {
 
     public MainScreen(Nav nav) {
         this.nav = nav;
-        this.list = new PostCardList(post -> nav.showPostDetail(post.postId()));
+        this.list = new PostCardList(post -> nav.showPostDetail(post.id));
 
-        categoryChips = new ChipBar<>(Arrays.asList(Category.choices()), Category::label, Category.ALL);
+        categoryChips = new ChipBar<>(Arrays.asList(Category.choices()), (Category c) -> c.label, Category.ALL);
         categoryChips.onSelect(c -> {
             request.category(c);
             reload();
@@ -170,7 +170,7 @@ public final class MainScreen implements Screen {
                 () -> Api.get().searchPosts(query),
                 posts -> {
                     List<Post> visible = posts.stream()
-                            .filter(p -> !p.isDeleted())
+                            .filter(p -> !p.deleted)
                             .collect(Collectors.toList());
                     list.setPosts(visible, emptyMessage());
                     countLabel.setText(visible.isEmpty() ? "" : visible.size() + "건");

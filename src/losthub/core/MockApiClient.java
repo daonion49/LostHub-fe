@@ -119,8 +119,8 @@ public final class MockApiClient implements ApiClient {
     public synchronized Post getPost(long postId) throws ApiException {
         requireSession();
         for (Post p : posts) {
-            if (p.postId() == postId) {
-                if (p.isDeleted()) {
+            if (p.id == postId) {
+                if (p.deleted) {
                     throw new ApiException(404, "POST_DELETED", "삭제되었거나 존재하지 않는 게시글입니다.", null);
                 }
                 return p;
@@ -138,13 +138,13 @@ public final class MockApiClient implements ApiClient {
         requireSession();
         long me = Session.currentUserId();
         Post post = findPost(postId);
-        if (post == null || post.isDeleted()) {
+        if (post == null || post.deleted) {
             throw new ApiException(404, "POST_DELETED", "삭제되었거나 존재하지 않는 게시글입니다.", null);
         }
-        if (post.authorId() == me) {
+        if (post.authorId == me) {
             throw new ApiException(400, "OWN_POST", "자신의 게시글에는 채팅을 시작할 수 없습니다.", null);
         }
-        if (post.status() == PostStatus.COMPLETED) {
+        if (post.status == PostStatus.COMPLETED) {
             throw new ApiException(400, "POST_COMPLETED", "완료된 게시글에는 새 채팅을 시작할 수 없습니다.", null);
         }
         // 게시글 + 문의자 조합당 방은 하나다(R-16).
@@ -154,8 +154,8 @@ public final class MockApiClient implements ApiClient {
             }
         }
         ChatRoomInfo room = new ChatRoomInfo(
-                nextRoomId.getAndIncrement(), postId, post.itemName(), false,
-                post.status(), post.authorId(), nameOf(post.authorId()),
+                nextRoomId.getAndIncrement(), postId, post.title, false,
+                post.status, post.authorId, nameOf(post.authorId),
                 LocalDateTime.now(), null, null);
         rooms.add(room);
         messages.put(room.chatRoomId(), new ArrayList<>());
@@ -313,7 +313,7 @@ public final class MockApiClient implements ApiClient {
 
     private Post findPost(long postId) {
         for (Post p : posts) {
-            if (p.postId() == postId) {
+            if (p.id == postId) {
                 return p;
             }
         }
@@ -379,72 +379,80 @@ public final class MockApiClient implements ApiClient {
         LocalDateTime now = LocalDateTime.now();
         long id = 1;
 
-        posts.add(Post.builder().postId(id++).authorId(DAO).authorName("dao")
-                .type(PostType.FOUND).itemName("에어팟 프로 2")
-                .category(Category.ELECTRONICS).location(PlaceGroup.LIBRARY).placeDetail("3층 열람실")
-                .eventDate(today).features("흰색 케이스, 오른쪽에 스티커")
-                .description("도서관 3층 열람실 창가 자리에서 주웠습니다. 사무실에 맡겨 두었습니다.")
-                .status(PostStatus.ACTIVE).imageUrls(List.of("mock://image/airpods"))
-                .createdAt(now.minusHours(1)).build());
+        posts.add(post(id++, DAO, "dao", PostType.FOUND, "에어팟 프로 2",
+                Category.ELECTRONICS, PlaceGroup.LIBRARY.label, "3층 열람실", today,
+                "흰색 케이스, 오른쪽에 스티커",
+                "도서관 3층 열람실 창가 자리에서 주웠습니다. 사무실에 맡겨 두었습니다.",
+                PostStatus.ACTIVE, false, List.of("mock://image/airpods"), now.minusHours(1)));
 
-        posts.add(Post.builder().postId(id++).authorId(JUNSEO).authorName("junseo")
-                .type(PostType.LOST).itemName("검정 반지갑")
-                .category(Category.WALLET_BAG).location(PlaceGroup.STUDENT_HALL).placeDetail("1층 식당")
-                .eventDate(today.minusDays(1)).features("안에 학생증과 체크카드")
-                .description("점심시간에 식당에서 잃어버렸습니다. 연락 주시면 사례하겠습니다.")
-                .status(PostStatus.ACTIVE).imageUrls(List.of())
-                .createdAt(now.minusHours(3)).build());
+        posts.add(post(id++, JUNSEO, "junseo", PostType.LOST, "검정 반지갑",
+                Category.WALLET_BAG, PlaceGroup.STUDENT_HALL.label, "1층 식당", today.minusDays(1),
+                "안에 학생증과 체크카드",
+                "점심시간에 식당에서 잃어버렸습니다. 연락 주시면 사례하겠습니다.",
+                PostStatus.ACTIVE, false, List.of(), now.minusHours(3)));
 
-        posts.add(Post.builder().postId(id++).authorId(DAO).authorName("dao")
-                .type(PostType.FOUND).itemName("학생증")
-                .category(Category.CARD_ID).location(PlaceGroup.ENGINEERING_AI).placeDetail("2공학관 엘리베이터")
-                .eventDate(today.minusDays(2)).features("사진은 가렸습니다")
-                .description("개인정보가 있어 사진은 가렸습니다. 이름 확인 후 돌려드리겠습니다.")
-                .status(PostStatus.ACTIVE).imageUrls(List.of("mock://image/idcard"))
-                .createdAt(now.minusHours(8)).build());
+        posts.add(post(id++, DAO, "dao", PostType.FOUND, "학생증",
+                Category.CARD_ID, PlaceGroup.ENGINEERING_AI.label, "2공학관 엘리베이터", today.minusDays(2),
+                "사진은 가렸습니다",
+                "개인정보가 있어 사진은 가렸습니다. 이름 확인 후 돌려드리겠습니다.",
+                PostStatus.ACTIVE, false, List.of("mock://image/idcard"), now.minusHours(8)));
 
-        posts.add(Post.builder().postId(id++).authorId(ME).authorName("siheun")
-                .type(PostType.LOST).itemName("파란 우산")
-                .category(Category.ETC).location(PlaceGroup.HUMANITIES)
-                .eventDate(today.minusDays(3)).features("손잡이에 이름 적어둠")
-                .description("인문대 2층 강의실에 두고 나왔습니다.")
-                .status(PostStatus.ACTIVE).imageUrls(List.of())
-                .createdAt(now.minusDays(1)).build());
+        posts.add(post(id++, ME, "siheun", PostType.LOST, "파란 우산",
+                Category.ETC, PlaceGroup.HUMANITIES.label, null, today.minusDays(3),
+                "손잡이에 이름 적어둠",
+                "인문대 2층 강의실에 두고 나왔습니다.",
+                PostStatus.ACTIVE, false, List.of(), now.minusDays(1)));
 
-        posts.add(Post.builder().postId(id++).authorId(JUNSEO).authorName("junseo")
-                .type(PostType.FOUND).itemName("노트북 충전기")
-                .category(Category.ELECTRONICS).location(PlaceGroup.NATURAL_LIFE)
-                .eventDate(null)                // 날짜 미입력 — 기간 검색에서는 제외된다
-                .features("65W USB-C, 흰색")
-                .description("자연과학대 3층 복도 콘센트에 꽂혀 있었습니다.")
-                .status(PostStatus.ACTIVE).imageUrls(List.of("mock://image/charger"))
-                .createdAt(now.minusDays(2)).build());
+        // 날짜 미입력 — 기간을 지정한 검색에서는 제외된다(UC-03 A3).
+        posts.add(post(id++, JUNSEO, "junseo", PostType.FOUND, "노트북 충전기",
+                Category.ELECTRONICS, PlaceGroup.NATURAL_LIFE.label, null, null,
+                "65W USB-C, 흰색",
+                "자연과학대 3층 복도 콘센트에 꽂혀 있었습니다.",
+                PostStatus.ACTIVE, false, List.of("mock://image/charger"), now.minusDays(2)));
 
-        posts.add(Post.builder().postId(id++).authorId(DAO).authorName("dao")
-                .type(PostType.LOST).itemName("전공 교재 (운영체제)")
-                .category(Category.BOOK_STATIONERY).location(PlaceGroup.LIBRARY)
-                .eventDate(today.minusDays(10)).features("표지에 메모 많음")
-                .description("도서관 반납대 근처에서 사라졌습니다.")
-                .status(PostStatus.ACTIVE).imageUrls(List.of())
-                .createdAt(now.minusDays(4)).build());
+        posts.add(post(id++, DAO, "dao", PostType.LOST, "전공 교재 (운영체제)",
+                Category.BOOK_STATIONERY, PlaceGroup.LIBRARY.label, null, today.minusDays(10),
+                "표지에 메모 많음",
+                "도서관 반납대 근처에서 사라졌습니다.",
+                PostStatus.ACTIVE, false, List.of(), now.minusDays(4)));
 
         // 완료된 글 — 메인·검색에서 제외되지만 기존 채팅은 읽기 전용으로 남는다(R-15, R-20).
-        posts.add(Post.builder().postId(id++).authorId(ME).authorName("siheun")
-                .type(PostType.FOUND).itemName("무선 마우스")
-                .category(Category.ELECTRONICS).location(PlaceGroup.ENGINEERING_AI)
-                .eventDate(today.minusDays(6)).features("로지텍, 회색")
-                .description("주인을 찾아 돌려드렸습니다.")
-                .status(PostStatus.COMPLETED).imageUrls(List.of())
-                .createdAt(now.minusDays(6)).build());
+        posts.add(post(id++, ME, "siheun", PostType.FOUND, "무선 마우스",
+                Category.ELECTRONICS, PlaceGroup.ENGINEERING_AI.label, null, today.minusDays(6),
+                "로지텍, 회색",
+                "주인을 찾아 돌려드렸습니다.",
+                PostStatus.COMPLETED, false, List.of(), now.minusDays(6)));
 
         // 삭제된 글 — 목록·검색·상세에서 제외된다(R-24).
-        posts.add(Post.builder().postId(id++).authorId(JUNSEO).authorName("junseo")
-                .type(PostType.LOST).itemName("텀블러")
-                .category(Category.ETC).location(PlaceGroup.DORMITORY)
-                .eventDate(today.minusDays(8)).features("초록색")
-                .description("삭제된 게시글 예시입니다.")
-                .status(PostStatus.ACTIVE).deleted(true).imageUrls(List.of())
-                .createdAt(now.minusDays(8)).build());
+        posts.add(post(id++, JUNSEO, "junseo", PostType.LOST, "텀블러",
+                Category.ETC, PlaceGroup.DORMITORY.label, null, today.minusDays(8),
+                "초록색",
+                "삭제된 게시글 예시입니다.",
+                PostStatus.ACTIVE, true, List.of(), now.minusDays(8)));
+    }
+
+    /** 예시 게시글 한 건을 만든다. */
+    private static Post post(long id, long authorId, String authorName, PostType type, String title,
+                             Category category, String place, String placeDetail, LocalDate eventDate,
+                             String features, String description, PostStatus status, boolean deleted,
+                             List<String> imageUrls, LocalDateTime createdAt) {
+        Post p = new Post();
+        p.id = id;
+        p.authorId = authorId;
+        p.authorName = authorName;
+        p.type = type;
+        p.title = title;
+        p.category = category;
+        p.place = place;
+        p.placeDetail = placeDetail;
+        p.eventDate = eventDate;
+        p.features = features;
+        p.description = description;
+        p.status = status;
+        p.deleted = deleted;
+        p.imageUrls = new ArrayList<>(imageUrls);
+        p.createdAt = createdAt;
+        return p;
     }
 
     private void seedChats() {

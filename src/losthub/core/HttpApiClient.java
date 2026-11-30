@@ -93,7 +93,7 @@ public final class HttpApiClient implements ApiClient {
         appendParam(q, "keyword", req.keyword());
         appendParam(q, "type", req.type() == null ? null : req.type().name());
         appendParam(q, "category", req.category().code());
-        appendParam(q, "location", req.location().code());
+        appendParam(q, "location", req.location().value());
         LocalDate from = req.startDate();
         LocalDate to = req.endDate();
         appendParam(q, "startDate", from == null ? null : from.toString());

@@ -71,8 +71,8 @@ public final class PostDetailScreen implements Screen {
     }
 
     private JComponent topRow() {
-        FlatButton back = FlatButton.ghost("← 목록으로").withHeight(30);
-        back.addActionListener(e -> nav.showMain());
+        FlatButton back = FlatButton.ghost("← 뒤로").withHeight(30);
+        back.addActionListener(e -> nav.goBack());
 
         JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         row.setOpaque(false);
@@ -141,7 +141,7 @@ public final class PostDetailScreen implements Screen {
 
         JPanel thumbs = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         thumbs.setOpaque(false);
-        List<String> urls = p.imageUrls();
+        List<String> urls = p.imageUrls;
         for (String url : urls) {
             JLabel thumb = new JLabel();
             thumb.setPreferredSize(new Dimension(THUMB, THUMB));
@@ -174,7 +174,7 @@ public final class PostDetailScreen implements Screen {
     private JComponent info(Post p) {
         JPanel badges = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         badges.setOpaque(false);
-        badges.add(Badge.ofType(p.type()));
+        badges.add(Badge.ofType(p.type));
         badges.add(Badge.ofPostState(p));
         badges.setAlignmentX(Component.LEFT_ALIGNMENT);
         badges.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
@@ -183,24 +183,22 @@ public final class PostDetailScreen implements Screen {
         box.setOpaque(false);
         box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
 
-        JLabel name = Theme.label(p.itemName(), Theme.TITLE, Theme.TEXT);
+        JLabel name = Theme.label(p.title, Theme.TITLE, Theme.TEXT);
         name.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         box.add(badges);
         box.add(Box.createVerticalStrut(8));
         box.add(name);
         box.add(Box.createVerticalStrut(16));
-        box.add(field("카테고리", p.category() == losthub.model.Category.UNSPECIFIED
-                ? "미지정" : p.category().label()));
-        box.add(field("장소", p.location() == losthub.model.PlaceGroup.UNSPECIFIED
-                ? "미지정" : p.location().label()));
-        box.add(field("세부 위치", p.placeDetail() == null ? "미입력" : p.placeDetail()));
-        box.add(field("분실·습득 날짜", p.eventDate() == null ? "미입력" : p.eventDate().toString()));
-        box.add(field("특징", p.features() == null ? "미입력" : p.features()));
+        box.add(field("카테고리", p.category == null ? "미지정" : p.category.label));
+        box.add(field("장소", p.place == null || p.place.isBlank() ? "미지정" : p.place));
+        box.add(field("세부 위치", p.placeDetail == null ? "미입력" : p.placeDetail));
+        box.add(field("분실·습득 날짜", p.eventDate == null ? "미입력" : p.eventDate.toString()));
+        box.add(field("특징", p.features == null ? "미입력" : p.features));
         box.add(Box.createVerticalStrut(8));
         box.add(Theme.label("상세 설명", Theme.SMALL, Theme.TEXT_SUB));
         box.add(Box.createVerticalStrut(4));
-        box.add(description(p.description()));
+        box.add(description(p.description));
         return box;
     }
 
@@ -245,7 +243,7 @@ public final class PostDetailScreen implements Screen {
         } else if (p.isMine(me)) {
             row.add(Theme.label("내가 등록한 글입니다. 수정·완료·삭제는 MY 페이지에서 할 수 있습니다.",
                     Theme.SMALL, Theme.TEXT_SUB));
-        } else if (p.status() == PostStatus.COMPLETED) {
+        } else if (p.status == PostStatus.COMPLETED) {
             row.add(Theme.label("완료된 게시글입니다. 새 채팅을 시작할 수 없습니다.",
                     Theme.SMALL, Theme.TEXT_SUB));
         }
@@ -255,7 +253,7 @@ public final class PostDetailScreen implements Screen {
     private void startChat(FlatButton button, Post p) {
         button.setEnabled(false);
         Async.run(
-                () -> Api.get().openChat(p.postId()),
+                () -> Api.get().openChat(p.id),
                 room -> {
                     button.setEnabled(true);
                     nav.openChatRoom(room);

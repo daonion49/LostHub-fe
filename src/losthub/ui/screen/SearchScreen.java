@@ -67,7 +67,7 @@ public final class SearchScreen implements Screen {
 
     public SearchScreen(Nav nav) {
         this.nav = nav;
-        this.list = new PostSectionList(post -> nav.showPostDetail(post.postId()));
+        this.list = new PostSectionList(post -> nav.showPostDetail(post.id));
         this.filters = new SearchFilterPanel(request, this::reload);
 
         tabs = new ChipBar<>(Arrays.asList(Tab.values()), t -> t.label, Tab.ALL);
@@ -166,7 +166,7 @@ public final class SearchScreen implements Screen {
                 () -> Api.get().searchPosts(query),
                 posts -> {
                     lastResult = posts.stream()
-                            .filter(p -> !p.isDeleted())
+                            .filter(p -> !p.deleted)
                             .collect(Collectors.toList());
                     render();
                 },
@@ -180,10 +180,10 @@ public final class SearchScreen implements Screen {
     /** 받아 온 결과를 탭 선택에 맞춰 구역으로 나눠 그린다. */
     private void render() {
         List<Post> found = lastResult.stream()
-                .filter(p -> p.type() == PostType.FOUND)
+                .filter(p -> p.type == PostType.FOUND)
                 .collect(Collectors.toList());
         List<Post> lost = lastResult.stream()
-                .filter(p -> p.type() == PostType.LOST)
+                .filter(p -> p.type == PostType.LOST)
                 .collect(Collectors.toList());
 
         List<PostSectionList.Section> sections = new ArrayList<>();

@@ -1,57 +1,58 @@
 package losthub.model;
 
 /**
- * 카테고리 선택값. 보고서 11쪽 검색 필터 선택값 표를 따른다.
+ * 카테고리 6종. 상수와 라벨은 팀원(강다언)의 fe2 `model/Category` 와 똑같다.
  *
- * <p>ALL 은 화면에서만 쓰는 '전체'(필터 미지정)이고, UNSPECIFIED 는 등록 시 기본값인 '미지정'이다.
+ * <p>게시글의 카테고리가 비어 있으면(미지정) {@code Post.category} 는 null 이다(fe2 와 같은 약속).
+ * 검색 화면에서 '전체'를 고른 상태만 여기 {@link #ALL} 로 둔다 — 이건 저장되는 값이 아니라
+ * 필터의 선택 상태다.
  */
 public enum Category {
-    ALL("전체", null),
-    ELECTRONICS("전자기기", "ELECTRONICS"),
-    CARD_ID("카드·신분증", "CARD_ID"),
-    WALLET_BAG("지갑·가방", "WALLET_BAG"),
-    CLOTHES("의류", "CLOTHES"),
-    BOOK_STATIONERY("서적·문구", "BOOK_STATIONERY"),
-    ETC("기타", "ETC"),
-    UNSPECIFIED("미지정", "UNSPECIFIED");
+    ELECTRONICS("전자기기"),
+    CARD_ID("카드·신분증"),
+    WALLET_BAG("지갑·가방"),
+    CLOTHES("의류"),
+    BOOK_STATIONERY("서적·문구"),
+    ETC("기타"),
+    /** 검색 필터에서만 쓰는 '조건 없음'. 게시글에 저장되지 않는다. */
+    ALL("전체");
 
-    private final String label;
-    private final String code;
+    public final String label;
 
-    Category(String label, String code) {
+    Category(String label) {
         this.label = label;
-        this.code = code;
-    }
-
-    public String label() {
-        return label;
     }
 
     /** 서버에 보낼 코드. '전체'는 조건을 걸지 않으므로 null. */
     public String code() {
-        return code;
+        return this == ALL ? null : name();
     }
 
     public boolean isAll() {
         return this == ALL;
     }
 
-    /** 필터 화면과 카테고리 칩에 쓰는 선택지(전체 + 실제 분류). */
+    /** 필터 화면과 카테고리 칩에 쓰는 선택지(전체가 맨 앞). */
     public static Category[] choices() {
         return new Category[] {ALL, ELECTRONICS, CARD_ID, WALLET_BAG, CLOTHES, BOOK_STATIONERY, ETC};
     }
 
-    /** 서버 값에서 변환한다. 값이 없으면 UNSPECIFIED(미지정)로 본다. */
+    /** 서버 값에서 변환한다. 값이 없으면 null(미지정). */
     public static Category from(String raw) {
         if (raw == null || raw.trim().isEmpty()) {
-            return UNSPECIFIED;
+            return null;
         }
         String v = raw.trim();
         for (Category c : values()) {
-            if (v.equalsIgnoreCase(c.code) || v.equals(c.label)) {
+            if (v.equalsIgnoreCase(c.name()) || v.equals(c.label)) {
                 return c;
             }
         }
         return ETC;
+    }
+
+    @Override
+    public String toString() {
+        return label;
     }
 }

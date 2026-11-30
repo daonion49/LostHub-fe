@@ -48,6 +48,9 @@ public final class AppFrame extends JFrame implements Nav {
     private final Map<String, Screen> screens = new LinkedHashMap<>();
 
     private Screen showing;
+    private String showingKey;
+    private final java.util.Deque<String> history = new java.util.ArrayDeque<>();
+    private boolean goingBack;
 
     public AppFrame() {
         super("LostHub — 캠퍼스 분실물 찾기");
@@ -87,8 +90,12 @@ public final class AppFrame extends JFrame implements Nav {
         }
         if (showing != null && showing != next) {
             showing.onHide();
+            if (showingKey != null && !goingBack) {
+                history.push(showingKey);       // goBack() 에서 쓴다
+            }
         }
         showing = next;
+        showingKey = key;
         topBar.setVisible(next.showsTopBar());
         topBar.refresh(next.title());
         cards.show(content, key);
@@ -179,6 +186,31 @@ public final class AppFrame extends JFrame implements Nav {
         if (requireLogin()) {
             show(POST_FORM);
         }
+    }
+
+    @Override
+    public void showPostEdit(losthub.model.Post post) {
+        // 수정도 등록 화면을 그대로 쓴다. 화면이 붙으면 post 를 넘겨 채워 주면 된다.
+        if (requireLogin()) {
+            show(POST_FORM);
+        }
+    }
+
+    @Override
+    public void goBack() {
+        while (!history.isEmpty()) {
+            String key = history.pop();
+            if (!key.equals(showingKey) && screens.containsKey(key)) {
+                goingBack = true;       // 뒤로 가는 동안에는 기록을 쌓지 않는다
+                try {
+                    show(key);
+                } finally {
+                    goingBack = false;
+                }
+                return;
+            }
+        }
+        showMain();
     }
 
     @Override
