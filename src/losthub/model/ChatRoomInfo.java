@@ -44,21 +44,10 @@ public class ChatRoomInfo {
         if (other != null) {
             r.otherUsername = other;
         }
-        r.createdAt = parse(Json.str(m, "createdAt"));
+        r.createdAt = Json.dateTime(m, "createdAt");
         r.lastMessage = Json.str(m, "lastMessage");
-        r.lastMessageAt = parse(Json.str(m, "lastMessageAt"));
+        r.lastMessageAt = Json.dateTime(m, "lastMessageAt");
         return r;
-    }
-
-    private static LocalDateTime parse(String raw) {
-        if (raw == null) {
-            return null;
-        }
-        try {
-            return LocalDateTime.parse(raw.replace(' ', 'T').substring(0, Math.min(19, raw.length())));
-        } catch (RuntimeException e) {
-            return null;
-        }
     }
 
     /** 새 메시지를 보낼 수 있는지. 완료·삭제된 글의 채팅은 읽기 전용이다(R-20). */

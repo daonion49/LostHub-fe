@@ -44,19 +44,9 @@ public class Message {
                 : Json.str(m, "senderName");
         String text = Json.str(m, "content");
         msg.content = text == null ? "" : text;
-        msg.sentAt = parse(Json.str(m, "sentAt"));
+        LocalDateTime at = Json.dateTime(m, "sentAt");
+        msg.sentAt = at != null ? at : LocalDateTime.now();
         return msg;
-    }
-
-    private static LocalDateTime parse(String raw) {
-        if (raw == null) {
-            return LocalDateTime.now();
-        }
-        try {
-            return LocalDateTime.parse(raw.replace(' ', 'T').substring(0, Math.min(19, raw.length())));
-        } catch (RuntimeException e) {
-            return LocalDateTime.now();
-        }
     }
 
     public boolean isMine(long myUserId) {

@@ -65,41 +65,18 @@ public class Post {
         p.category = Category.from(Json.str(m, "category"));
         p.place = Json.str(m, "place") != null ? Json.str(m, "place") : Json.str(m, "location");
         p.placeDetail = Json.str(m, "placeDetail");
-        p.eventDate = parseDate(Json.str(m, "eventDate"));
+        p.eventDate = Json.date(m, "eventDate");
         p.features = orEmpty(Json.str(m, "features"));
         p.description = orEmpty(Json.str(m, "description"));
         p.status = PostStatus.from(Json.str(m, "status"));
         p.deleted = Json.bool(m, "deleted", Json.str(m, "deletedAt") != null);
         p.imageUrls = Json.strings(m, "imageUrls");
-        p.createdAt = parseDateTime(Json.str(m, "createdAt"));
+        p.createdAt = Json.dateTime(m, "createdAt");
         return p;
     }
 
     private static String orEmpty(String v) {
         return v == null ? "" : v;
-    }
-
-    private static LocalDate parseDate(String raw) {
-        if (raw == null) {
-            return null;
-        }
-        try {
-            return LocalDate.parse(raw.length() > 10 ? raw.substring(0, 10) : raw);
-        } catch (RuntimeException e) {
-            return null;
-        }
-    }
-
-    private static LocalDateTime parseDateTime(String raw) {
-        if (raw == null) {
-            return null;
-        }
-        try {
-            return LocalDateTime.parse(raw.replace(' ', 'T').substring(0, Math.min(19, raw.length())));
-        } catch (RuntimeException e) {
-            LocalDate d = parseDate(raw);
-            return d == null ? null : d.atStartOfDay();
-        }
     }
 
     // ------------------------------------------------------------------

@@ -356,6 +356,34 @@ public final class Json {
         return fallback;
     }
 
+    /** 날짜 값(yyyy-MM-dd). 없거나 형식이 다르면 null. */
+    public static java.time.LocalDate date(Map<String, Object> m, String key) {
+        String raw = str(m, key);
+        if (raw == null) {
+            return null;
+        }
+        try {
+            return java.time.LocalDate.parse(raw.length() > 10 ? raw.substring(0, 10) : raw);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** 날짜·시각 값. 날짜만 와도 받아 준다. 없거나 형식이 다르면 null. */
+    public static java.time.LocalDateTime dateTime(Map<String, Object> m, String key) {
+        String raw = str(m, key);
+        if (raw == null) {
+            return null;
+        }
+        try {
+            return java.time.LocalDateTime.parse(
+                    raw.replace(' ', 'T').substring(0, Math.min(19, raw.length())));
+        } catch (RuntimeException e) {
+            java.time.LocalDate d = date(m, key);
+            return d == null ? null : d.atStartOfDay();
+        }
+    }
+
     /** 문자열 배열. 없으면 빈 리스트. */
     public static List<String> strings(Map<String, Object> m, String key) {
         List<String> out = new ArrayList<>();
