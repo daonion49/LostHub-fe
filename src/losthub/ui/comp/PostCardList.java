@@ -1,0 +1,92 @@
+package losthub.ui.comp;
+
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.util.List;
+import java.util.function.Consumer;
+
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+
+import losthub.model.Post;
+import losthub.ui.Theme;
+
+/**
+ * 게시글 카드를 격자로 보여 주는 목록. Figma 시안의 세로형 카드를 줄바꿈하며 채운다.
+ *
+ * <p>결과가 없으면 안내 문구를 보여 준다(R-12).
+ */
+public final class PostCardList extends JPanel {
+
+    private static final long serialVersionUID = 1L;
+
+    private final JPanel items = new JPanel(new WrapLayout(WrapLayout.LEFT, 16, 16));
+    private final JScrollPane scroll;
+    private final Consumer<Post> onCardClick;
+
+    public PostCardList(Consumer<Post> onCardClick) {
+        super(new BorderLayout());
+        this.onCardClick = onCardClick;
+        setOpaque(false);
+
+        items.setOpaque(false);
+
+        JPanel holder = new JPanel(new BorderLayout());
+        holder.setOpaque(false);
+        holder.add(items, BorderLayout.NORTH);
+
+        scroll = new JScrollPane(holder);
+        scroll.setBorder(null);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getVerticalScrollBar().setUnitIncrement(18);
+        add(scroll, BorderLayout.CENTER);
+    }
+
+    /** 불러오는 중 안내. */
+    public void showLoading() {
+        replaceWithNotice("불러오는 중입니다…", Theme.TEXT_SUB);
+    }
+
+    /** 결과 없음 안내(R-12). */
+    public void showEmpty(String message) {
+        replaceWithNotice(message, Theme.TEXT_SUB);
+    }
+
+    /** 조회 실패 안내(UC-03 E2). */
+    public void showError(String message) {
+        replaceWithNotice(message, Theme.DANGER);
+    }
+
+    /** 카드 목록을 갈아 끼운다. 비어 있으면 결과 없음 안내를 보여 준다. */
+    public void setPosts(List<Post> posts, String emptyMessage) {
+        items.removeAll();
+        if (posts == null || posts.isEmpty()) {
+            showEmpty(emptyMessage);
+            return;
+        }
+        for (Post p : posts) {
+            items.add(new PostCard(p, onCardClick));
+        }
+        items.revalidate();
+        items.repaint();
+        SwingUtilities.invokeLater(() -> scroll.getVerticalScrollBar().setValue(0));
+    }
+
+    private void replaceWithNotice(String message, java.awt.Color color) {
+        items.removeAll();
+        JLabel notice = new JLabel(message, SwingConstants.CENTER);
+        notice.setFont(Theme.BODY);
+        notice.setForeground(color);
+        notice.setBorder(Theme.pad(48, 12, 48, 12));
+        notice.setPreferredSize(new Dimension(640, 140));
+        items.add(notice);
+        items.revalidate();
+        items.repaint();
+    }
+}
