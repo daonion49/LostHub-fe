@@ -82,6 +82,12 @@ public final class FlatButton extends JButton {
         return this;
     }
 
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        setForeground(enabled ? foreground(kind) : Theme.TEXT_FAINT);
+    }
+
     public FlatButton withWidth(int width) {
         Dimension d = getPreferredSize();
         setPreferredSize(new Dimension(width, d.height));
@@ -163,8 +169,6 @@ public final class FlatButton extends JButton {
                 break;
         }
         g2.dispose();
-
-        setForeground(isEnabled() ? foreground(kind) : Theme.TEXT_FAINT);
         super.paintComponent(g);
     }
 }

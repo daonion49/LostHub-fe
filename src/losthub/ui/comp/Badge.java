@@ -41,11 +41,6 @@ public final class Badge extends JLabel {
         return new Dimension(fm.stringWidth(getText()) + 20, 24);
     }
 
-    /** 연한 배경 + 같은 색 글자(보조 정보용). */
-    public static Badge soft(String text, Color tone) {
-        return new Badge(text, mix(tone, Color.WHITE, 0.86f), tone.darker());
-    }
-
     /** 습득물/분실물 배지. */
     public static Badge ofType(PostType type) {
         return type == PostType.FOUND
@@ -71,13 +66,6 @@ public final class Badge extends JLabel {
             return deleted();
         }
         return ofStatus(post.status);
-    }
-
-    private static Color mix(Color a, Color b, float ratioOfB) {
-        return new Color(
-                Math.round(a.getRed() * (1 - ratioOfB) + b.getRed() * ratioOfB),
-                Math.round(a.getGreen() * (1 - ratioOfB) + b.getGreen() * ratioOfB),
-                Math.round(a.getBlue() * (1 - ratioOfB) + b.getBlue() * ratioOfB));
     }
 
     @Override

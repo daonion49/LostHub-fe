@@ -6,19 +6,24 @@ import java.util.Map;
 import losthub.core.Json;
 
 /**
- * 메시지(MessageResponse). 보고서 50쪽: messageId, chatRoomId, senderId, content, sentAt.
+ * 메시지 한 건(MessageResponse). 보고서 50쪽: messageId, chatRoomId, senderId, content, sentAt.
  *
  * <p>텍스트만 지원하고 수정·삭제는 없다(UC-05 공통 규칙).
+ * {@link Post} 와 같이 공개 필드를 직접 읽고 쓰는 데이터 상자다.
  */
-public final class Message {
+public class Message {
 
-    private final long messageId;
-    private final long chatRoomId;
-    private final long senderId;
-    private final String senderName;
-    private final String content;
-    private final LocalDateTime sentAt;
+    public long messageId;
+    public long chatRoomId;
+    public long senderId;
+    public String senderName;
+    public String content = "";
+    public LocalDateTime sentAt;
 
+    public Message() {
+    }
+
+    /** 목업과 화면에서 쉽게 만들기 위한 생성자. */
     public Message(long messageId, long chatRoomId, long senderId, String senderName,
                    String content, LocalDateTime sentAt) {
         this.messageId = messageId;
@@ -30,15 +35,17 @@ public final class Message {
     }
 
     public static Message fromJson(Map<String, Object> m) {
-        return new Message(
-                Json.num(m, "messageId", 0),
-                Json.num(m, "chatRoomId", 0),
-                Json.num(m, "senderId", 0),
-                Json.str(m, "senderUsername") != null
-                        ? Json.str(m, "senderUsername")
-                        : Json.str(m, "senderName"),
-                Json.str(m, "content"),
-                parse(Json.str(m, "sentAt")));
+        Message msg = new Message();
+        msg.messageId = Json.num(m, "messageId", 0);
+        msg.chatRoomId = Json.num(m, "chatRoomId", 0);
+        msg.senderId = Json.num(m, "senderId", 0);
+        msg.senderName = Json.str(m, "senderUsername") != null
+                ? Json.str(m, "senderUsername")
+                : Json.str(m, "senderName");
+        String text = Json.str(m, "content");
+        msg.content = text == null ? "" : text;
+        msg.sentAt = parse(Json.str(m, "sentAt"));
+        return msg;
     }
 
     private static LocalDateTime parse(String raw) {
@@ -50,31 +57,6 @@ public final class Message {
         } catch (RuntimeException e) {
             return LocalDateTime.now();
         }
-    }
-
-    public long messageId() {
-        return messageId;
-    }
-
-    public long chatRoomId() {
-        return chatRoomId;
-    }
-
-    public long senderId() {
-        return senderId;
-    }
-
-    public String senderName() {
-        return senderName;
-    }
-
-    public String content() {
-        return content;
-    }
-
-    /** 서버가 기록한 시각. */
-    public LocalDateTime sentAt() {
-        return sentAt;
     }
 
     public boolean isMine(long myUserId) {

@@ -30,8 +30,6 @@ public final class Theme {
     public static final Color YELLOW = new Color(0xFFD966);
     /** 테두리·칩·사진 자리에 쓰는 모래색(fe2 SAND). */
     public static final Color OLIVE = new Color(0xE7E1B1);
-    /** 모래색 위에 올리는 글자색. fe2 는 '진행 중' 배지에 녹색 글자를 쓴다. */
-    public static final Color OLIVE_TEXT = PRIMARY;
     /** 사진이 없을 때 자리글자 색. */
     public static final Color OLIVE_FAINT = new Color(0x9AA08C);
     /** 연한 강조 배경(선택된 항목 등). */
@@ -50,8 +48,6 @@ public final class Theme {
     public static final Color FOUND = PRIMARY;
     /** 분실물 배지 색(fe2 LOST). */
     public static final Color LOST = new Color(0xC97A12);
-    /** 완료 배지 글자색. */
-    public static final Color DONE = TEXT_SUB;
     public static final Color DANGER = new Color(0xB8402F);
 
     private static final String FAMILY = pickFamily();
@@ -59,7 +55,6 @@ public final class Theme {
     // 글꼴
     public static final Font TITLE = new Font(FAMILY, Font.BOLD, 20);
     public static final Font H1 = new Font(FAMILY, Font.BOLD, 16);
-    public static final Font H2 = new Font(FAMILY, Font.BOLD, 14);
     public static final Font BODY = new Font(FAMILY, Font.PLAIN, 13);
     public static final Font BODY_BOLD = new Font(FAMILY, Font.BOLD, 13);
     public static final Font SMALL = new Font(FAMILY, Font.PLAIN, 12);
@@ -110,10 +105,6 @@ public final class Theme {
         return new Font(FAMILY, style, size);
     }
 
-    public static Font regular(int size) {
-        return font(Font.PLAIN, size);
-    }
-
     public static Font bold(int size) {
         return font(Font.BOLD, size);
     }
@@ -135,10 +126,6 @@ public final class Theme {
 
     public static JLabel heading(String text) {
         return label(text, H1, TEXT);
-    }
-
-    public static JLabel body(String text) {
-        return label(text, BODY, TEXT);
     }
 
     public static JLabel sub(String text) {
@@ -166,12 +153,6 @@ public final class Theme {
         c.setBackground(SURFACE);
         c.setBorder(cardBorder(pad));
         return c;
-    }
-
-    /** 가로 폭은 늘어나고 세로는 고정되게 만든다(목록 안의 카드용). */
-    public static void fixHeight(JComponent c, int height) {
-        c.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, height));
-        c.setPreferredSize(new java.awt.Dimension(c.getPreferredSize().width, height));
     }
 
     public static void alignLeft(Component... components) {

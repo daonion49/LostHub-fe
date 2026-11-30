@@ -47,17 +47,17 @@ public final class ChatRoomRow extends JPanel {
 
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         top.setOpaque(false);
-        top.add(Theme.label(room.otherUsername(), Theme.BODY_BOLD, Theme.TEXT));
-        if (room.isPostDeleted()) {
+        top.add(Theme.label(room.otherUsername, Theme.BODY_BOLD, Theme.TEXT));
+        if (room.postDeleted) {
             top.add(Badge.deleted());
         } else if (room.isReadOnly()) {
             top.add(Badge.ofStatus(losthub.model.PostStatus.COMPLETED));
         }
 
-        JLabel title = Theme.label(room.postTitle(), Theme.SMALL, Theme.TEXT_SUB);
-        JLabel preview = Theme.label(room.preview(), Theme.SMALL, Theme.TEXT_FAINT);
+        JLabel title = Theme.label(room.postTitle, Theme.SMALL, Theme.TEXT_SUB);
+        JLabel preview = Theme.label(preview(room), Theme.SMALL, Theme.TEXT_FAINT);
         JLabel when = Theme.label(
-                room.lastMessageAt() == null ? "" : room.lastMessageAt().format(WHEN),
+                room.lastMessageAt == null ? "" : room.lastMessageAt.format(WHEN),
                 Theme.TINY, Theme.TEXT_FAINT);
 
         JPanel box = new JPanel();
@@ -94,6 +94,15 @@ public final class ChatRoomRow extends JPanel {
             }
         };
         addMouseTo(this, click);
+    }
+
+    /** 목록에 한 줄로 보여 줄 마지막 메시지 미리보기. */
+    private static String preview(ChatRoomInfo room) {
+        if (room.lastMessage == null || room.lastMessage.isBlank()) {
+            return "아직 메시지가 없습니다.";
+        }
+        String one = room.lastMessage.replaceAll("\s+", " ").trim();
+        return one.length() <= 28 ? one : one.substring(0, 28) + "…";
     }
 
     public ChatRoomInfo room() {

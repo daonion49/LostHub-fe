@@ -39,11 +39,12 @@ public class Post {
     public LocalDateTime createdAt;    // 등록 시각 (fe1 추가)
     public boolean deleted;            // 소프트 삭제 여부 (fe1 추가)
 
+    /** 팀원(fe2) 화면이 쓰는 판단. fe1 화면에서는 status 를 직접 본다. */
     public boolean isCompleted() {
         return status == PostStatus.COMPLETED;
     }
 
-    /** 카드·썸네일에 크게 보여줄 한 글자 (사진이 없을 때 대신 사용). */
+    /** 카드·썸네일에 크게 보여줄 한 글자 (사진이 없을 때 대신 사용). 팀원(fe2) 화면도 쓴다. */
     public String initial() {
         if (title == null || title.isBlank()) {
             return "?";
@@ -108,28 +109,6 @@ public class Post {
     /** 대표 사진. 없으면 null -> 화면에서 기본 그림을 쓴다(R-13, UC-03 A4). */
     public String thumbnailUrl() {
         return imageUrls == null || imageUrls.isEmpty() ? null : imageUrls.get(0);
-    }
-
-    /** 카드에 쓰는 '장소 · 날짜' 한 줄. 선택 입력이 비면 '미지정/미입력'으로 보여 준다. */
-    public String placeAndDateLine() {
-        StringBuilder sb = new StringBuilder();
-        sb.append(place == null || place.isBlank() ? "미지정" : place);
-        if (placeDetail != null && !placeDetail.isBlank()) {
-            sb.append(' ').append(placeDetail);
-        }
-        sb.append("  ·  ");
-        sb.append(eventDate == null ? "날짜 미입력" : eventDate.toString());
-        return sb.toString();
-    }
-
-    /** 카드에 쓰는 특징 요약(R-13). */
-    public String featureSummary(int maxChars) {
-        String base = features != null && !features.isBlank() ? features : description;
-        if (base == null || base.isBlank()) {
-            return "특징 미입력";
-        }
-        String one = base.replaceAll("\\s+", " ").trim();
-        return one.length() <= maxChars ? one : one.substring(0, maxChars) + "…";
     }
 
     /** 내가 쓴 글인지. 관리 버튼 표시 판단에 쓰고, 서버에서도 다시 검사한다. */

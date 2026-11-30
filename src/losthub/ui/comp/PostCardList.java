@@ -1,7 +1,6 @@
 package losthub.ui.comp;
 
 import java.awt.BorderLayout;
-import java.awt.Component;
 import java.awt.Dimension;
 import java.util.List;
 import java.util.function.Consumer;
@@ -77,17 +76,6 @@ public final class PostCardList extends JPanel {
         items.revalidate();
         items.repaint();
         SwingUtilities.invokeLater(() -> scroll.getVerticalScrollBar().setValue(0));
-    }
-
-    /** 현재 보여 주는 카드 수. */
-    public int count() {
-        int n = 0;
-        for (Component c : items.getComponents()) {
-            if (c instanceof PostCard) {
-                n++;
-            }
-        }
-        return n;
     }
 
     private void replaceWithNotice(String message, java.awt.Color color) {

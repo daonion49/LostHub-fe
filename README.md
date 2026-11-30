@@ -24,6 +24,20 @@ JDK 17 이상이 필요합니다. 외부 라이브러리는 쓰지 않습니다 
 | `-Dlosthub.server=<주소>` | 서버 주소. 주면 실제 서버에 접속한다 |
 | `-Dlosthub.mock=true` | 주소를 줘도 목업 모드로 강제한다 |
 
+## 자체 점검
+
+화면을 띄우지 않고 규칙을 확인합니다(검색·필터·정렬, 채팅 생성과 읽기 전용, 회원 입력 규칙 32항목).
+
+```powershell
+java -cp out losthub.dev.SelfTest
+```
+
+화면을 차례로 띄우며 PNG 로 저장합니다(보고서 캡처용).
+
+```powershell
+java -cp out losthub.dev.ShotTool shots
+```
+
 ## 폴더 구조
 
 ```
@@ -41,6 +55,7 @@ src/losthub/
     AuthRules           아이디·비밀번호 입력 규칙 (R-01)
     Json                최소 JSON 파서/작성기
   model/                Post, Message, ChatRoomInfo, 검색 조건, 열거형
+  dev/                  SelfTest(규칙 점검), ShotTool(화면 캡처)
   ui/                   공통 화면 틀
     AppFrame            상단 바 + 화면 전환(CardLayout), 세션 만료 처리
     TopBar, Theme, Nav, Screen, Async, Dialogs

@@ -112,7 +112,7 @@ public final class MockApiClient implements ApiClient {
     public synchronized List<Post> searchPosts(PostSearchRequest request) throws ApiException {
         requireSession();
         sleep(200);
-        return request.filterAndSort(posts);
+        return filterAndSort(request, posts);
     }
 
     @Override
@@ -149,16 +149,14 @@ public final class MockApiClient implements ApiClient {
         }
         // 게시글 + 문의자 조합당 방은 하나다(R-16).
         for (ChatRoomInfo r : rooms) {
-            if (r.postId() == postId) {
+            if (r.postId == postId) {
                 return r;
             }
         }
-        ChatRoomInfo room = new ChatRoomInfo(
-                nextRoomId.getAndIncrement(), postId, post.title, false,
-                post.status, post.authorId, nameOf(post.authorId),
-                LocalDateTime.now(), null, null);
+        ChatRoomInfo room = room(nextRoomId.getAndIncrement(), postId, post.title,
+                false, post.status, post.authorId, nameOf(post.authorId), LocalDateTime.now());
         rooms.add(room);
-        messages.put(room.chatRoomId(), new ArrayList<>());
+        messages.put(room.chatRoomId, new ArrayList<>());
         return room;
     }
 
@@ -167,8 +165,7 @@ public final class MockApiClient implements ApiClient {
         requireSession();
         sleep(150);
         List<ChatRoomInfo> copy = new ArrayList<>(rooms);
-        copy.sort(Comparator.comparing(
-                (ChatRoomInfo r) -> r.lastMessageAt() == null ? r.createdAt() : r.lastMessageAt(),
+        copy.sort(Comparator.comparing(ChatRoomInfo::lastActivityAt,
                 Comparator.nullsFirst(Comparator.<LocalDateTime>naturalOrder())).reversed());
         return copy;
     }
@@ -322,7 +319,7 @@ public final class MockApiClient implements ApiClient {
 
     private ChatRoomInfo findRoom(long roomId) {
         for (ChatRoomInfo r : rooms) {
-            if (r.chatRoomId() == roomId) {
+            if (r.chatRoomId == roomId) {
                 return r;
             }
         }
@@ -335,9 +332,25 @@ public final class MockApiClient implements ApiClient {
         if (idx < 0) {
             return;
         }
-        rooms.set(idx, new ChatRoomInfo(room.chatRoomId(), room.postId(), room.postTitle(),
-                room.isPostDeleted(), room.postStatus(), room.otherUserId(), room.otherUsername(),
-                room.createdAt(), last.content(), last.sentAt()));
+        room.lastMessage = last.content;
+        room.lastMessageAt = last.sentAt;
+        rooms.set(idx, room);
+    }
+
+    /** 예시 채팅방 한 개를 만든다. 마지막 메시지는 대화를 넣은 뒤 갱신한다. */
+    private static ChatRoomInfo room(long chatRoomId, long postId, String postTitle,
+                                     boolean postDeleted, PostStatus postStatus,
+                                     long otherUserId, String otherUsername, LocalDateTime createdAt) {
+        ChatRoomInfo r = new ChatRoomInfo();
+        r.chatRoomId = chatRoomId;
+        r.postId = postId;
+        r.postTitle = postTitle;
+        r.postDeleted = postDeleted;
+        r.postStatus = postStatus;
+        r.otherUserId = otherUserId;
+        r.otherUsername = otherUsername;
+        r.createdAt = createdAt;
+        return r;
     }
 
     private String nameOf(long userId) {
@@ -379,56 +392,141 @@ public final class MockApiClient implements ApiClient {
         LocalDateTime now = LocalDateTime.now();
         long id = 1;
 
-        posts.add(post(id++, DAO, "dao", PostType.FOUND, "에어팟 프로 2",
-                Category.ELECTRONICS, PlaceGroup.LIBRARY.label, "3층 열람실", today,
-                "흰색 케이스, 오른쪽에 스티커",
-                "도서관 3층 열람실 창가 자리에서 주웠습니다. 사무실에 맡겨 두었습니다.",
-                PostStatus.ACTIVE, false, List.of("mock://image/airpods"), now.minusHours(1)));
+        Post airpods = post(id++, DAO, PostType.FOUND, "에어팟 프로 2", now.minusHours(1));
+        airpods.category = Category.ELECTRONICS;
+        airpods.place = PlaceGroup.LIBRARY.label;
+        airpods.placeDetail = "3층 열람실";
+        airpods.eventDate = today;
+        airpods.features = "흰색 케이스, 오른쪽에 스티커";
+        airpods.description = "도서관 3층 열람실 창가 자리에서 주웠습니다. 사무실에 맡겨 두었습니다.";
+        airpods.imageUrls = new ArrayList<>(List.of("mock://image/airpods"));
+        posts.add(airpods);
 
-        posts.add(post(id++, JUNSEO, "junseo", PostType.LOST, "검정 반지갑",
-                Category.WALLET_BAG, PlaceGroup.STUDENT_HALL.label, "1층 식당", today.minusDays(1),
-                "안에 학생증과 체크카드",
-                "점심시간에 식당에서 잃어버렸습니다. 연락 주시면 사례하겠습니다.",
-                PostStatus.ACTIVE, false, List.of(), now.minusHours(3)));
+        Post wallet = post(id++, JUNSEO, PostType.LOST, "검정 반지갑", now.minusHours(3));
+        wallet.category = Category.WALLET_BAG;
+        wallet.place = PlaceGroup.STUDENT_HALL.label;
+        wallet.placeDetail = "1층 식당";
+        wallet.eventDate = today.minusDays(1);
+        wallet.features = "안에 학생증과 체크카드";
+        wallet.description = "점심시간에 식당에서 잃어버렸습니다. 연락 주시면 사례하겠습니다.";
+        posts.add(wallet);
 
-        posts.add(post(id++, DAO, "dao", PostType.FOUND, "학생증",
-                Category.CARD_ID, PlaceGroup.ENGINEERING_AI.label, "2공학관 엘리베이터", today.minusDays(2),
-                "사진은 가렸습니다",
-                "개인정보가 있어 사진은 가렸습니다. 이름 확인 후 돌려드리겠습니다.",
-                PostStatus.ACTIVE, false, List.of("mock://image/idcard"), now.minusHours(8)));
+        Post idCard = post(id++, DAO, PostType.FOUND, "학생증", now.minusHours(8));
+        idCard.category = Category.CARD_ID;
+        idCard.place = PlaceGroup.ENGINEERING_AI.label;
+        idCard.placeDetail = "2공학관 엘리베이터";
+        idCard.eventDate = today.minusDays(2);
+        idCard.features = "사진은 가렸습니다";
+        idCard.description = "개인정보가 있어 사진은 가렸습니다. 이름 확인 후 돌려드리겠습니다.";
+        idCard.imageUrls = new ArrayList<>(List.of("mock://image/idcard"));
+        posts.add(idCard);
 
-        posts.add(post(id++, ME, "siheun", PostType.LOST, "파란 우산",
-                Category.ETC, PlaceGroup.HUMANITIES.label, null, today.minusDays(3),
-                "손잡이에 이름 적어둠",
-                "인문대 2층 강의실에 두고 나왔습니다.",
-                PostStatus.ACTIVE, false, List.of(), now.minusDays(1)));
+        Post umbrella = post(id++, ME, PostType.LOST, "파란 우산", now.minusDays(1));
+        umbrella.category = Category.ETC;
+        umbrella.place = PlaceGroup.HUMANITIES.label;
+        umbrella.eventDate = today.minusDays(3);
+        umbrella.features = "손잡이에 이름 적어둠";
+        umbrella.description = "인문대 2층 강의실에 두고 나왔습니다.";
+        posts.add(umbrella);
 
         // 날짜 미입력 — 기간을 지정한 검색에서는 제외된다(UC-03 A3).
-        posts.add(post(id++, JUNSEO, "junseo", PostType.FOUND, "노트북 충전기",
-                Category.ELECTRONICS, PlaceGroup.NATURAL_LIFE.label, null, null,
-                "65W USB-C, 흰색",
-                "자연과학대 3층 복도 콘센트에 꽂혀 있었습니다.",
-                PostStatus.ACTIVE, false, List.of("mock://image/charger"), now.minusDays(2)));
+        Post charger = post(id++, JUNSEO, PostType.FOUND, "노트북 충전기", now.minusDays(2));
+        charger.category = Category.ELECTRONICS;
+        charger.place = PlaceGroup.NATURAL_LIFE.label;
+        charger.features = "65W USB-C, 흰색";
+        charger.description = "자연과학대 3층 복도 콘센트에 꽂혀 있었습니다.";
+        charger.imageUrls = new ArrayList<>(List.of("mock://image/charger"));
+        posts.add(charger);
 
-        posts.add(post(id++, DAO, "dao", PostType.LOST, "전공 교재 (운영체제)",
-                Category.BOOK_STATIONERY, PlaceGroup.LIBRARY.label, null, today.minusDays(10),
-                "표지에 메모 많음",
-                "도서관 반납대 근처에서 사라졌습니다.",
-                PostStatus.ACTIVE, false, List.of(), now.minusDays(4)));
+        Post book = post(id++, DAO, PostType.LOST, "전공 교재 (운영체제)", now.minusDays(4));
+        book.category = Category.BOOK_STATIONERY;
+        book.place = PlaceGroup.LIBRARY.label;
+        book.eventDate = today.minusDays(10);
+        book.features = "표지에 메모 많음";
+        book.description = "도서관 반납대 근처에서 사라졌습니다.";
+        posts.add(book);
 
         // 완료된 글 — 메인·검색에서 제외되지만 기존 채팅은 읽기 전용으로 남는다(R-15, R-20).
-        posts.add(post(id++, ME, "siheun", PostType.FOUND, "무선 마우스",
-                Category.ELECTRONICS, PlaceGroup.ENGINEERING_AI.label, null, today.minusDays(6),
-                "로지텍, 회색",
-                "주인을 찾아 돌려드렸습니다.",
-                PostStatus.COMPLETED, false, List.of(), now.minusDays(6)));
+        Post mouse = post(id++, ME, PostType.FOUND, "무선 마우스", now.minusDays(6));
+        mouse.category = Category.ELECTRONICS;
+        mouse.place = PlaceGroup.ENGINEERING_AI.label;
+        mouse.eventDate = today.minusDays(6);
+        mouse.features = "로지텍, 회색";
+        mouse.description = "주인을 찾아 돌려드렸습니다.";
+        mouse.status = PostStatus.COMPLETED;
+        posts.add(mouse);
 
         // 삭제된 글 — 목록·검색·상세에서 제외된다(R-24).
-        posts.add(post(id++, JUNSEO, "junseo", PostType.LOST, "텀블러",
-                Category.ETC, PlaceGroup.DORMITORY.label, null, today.minusDays(8),
-                "초록색",
-                "삭제된 게시글 예시입니다.",
-                PostStatus.ACTIVE, true, List.of(), now.minusDays(8)));
+        Post tumbler = post(id++, JUNSEO, PostType.LOST, "텀블러", now.minusDays(8));
+        tumbler.category = Category.ETC;
+        tumbler.place = PlaceGroup.DORMITORY.label;
+        tumbler.eventDate = today.minusDays(8);
+        tumbler.features = "초록색";
+        tumbler.description = "삭제된 게시글 예시입니다.";
+        tumbler.deleted = true;
+        posts.add(tumbler);
+    }
+
+    /** 예시 게시글의 뼈대. 나머지 값은 부른 쪽에서 채운다. */
+    private Post post(long id, long authorId, PostType type, String title, LocalDateTime createdAt) {
+        Post p = new Post();
+        p.id = id;
+        p.authorId = authorId;
+        p.authorName = nameOf(authorId);
+        p.type = type;
+        p.title = title;
+        p.createdAt = createdAt;
+        return p;
+    }
+
+    /**
+     * 조건에 맞는 글만 남기고 등록 시각 최신순으로 정렬한다.
+     * 실제 서버가 하는 일을 목업에서 같은 기준으로 흉내 낸다.
+     *
+     * <p>완료·삭제 글은 제외하고(R-15), 기간을 지정하면 날짜가 없는 글도 제외한다(UC-03 A3).
+     */
+    private static List<Post> filterAndSort(PostSearchRequest req, List<Post> source) {
+        String keyword = req.keyword() == null ? null : req.keyword().toLowerCase();
+        LocalDate from = req.startDate();
+        LocalDate to = req.endDate();
+
+        List<Post> out = new ArrayList<>();
+        for (Post p : source) {
+            if (p.deleted || p.status != PostStatus.ACTIVE) {
+                continue;
+            }
+            if (req.type() != null && p.type != req.type()) {
+                continue;
+            }
+            if (!req.category().isAll() && p.category != req.category()) {
+                continue;
+            }
+            if (!req.location().isAll() && !req.location().matches(p.place)) {
+                continue;
+            }
+            if (from != null
+                    && (p.eventDate == null || p.eventDate.isBefore(from) || p.eventDate.isAfter(to))) {
+                continue;
+            }
+            if (keyword != null && !matchesKeyword(p, keyword)) {
+                continue;
+            }
+            out.add(p);
+        }
+        out.sort(Comparator.comparing(
+                (Post p) -> p.createdAt == null ? LocalDateTime.MIN : p.createdAt).reversed());
+        return out;
+    }
+
+    /** 물품명·특징·상세 설명을 대소문자 구분 없이 부분 일치로 본다(R-09). */
+    private static boolean matchesKeyword(Post p, String lowerKeyword) {
+        return contains(p.title, lowerKeyword)
+                || contains(p.features, lowerKeyword)
+                || contains(p.description, lowerKeyword);
+    }
+
+    private static boolean contains(String field, String lowerKeyword) {
+        return field != null && field.toLowerCase().contains(lowerKeyword);
     }
 
     /** 예시 게시글 한 건을 만든다. */
@@ -459,45 +557,42 @@ public final class MockApiClient implements ApiClient {
         LocalDateTime now = LocalDateTime.now();
 
         // 진행 중인 글의 채팅 — 메시지를 주고받을 수 있다.
-        ChatRoomInfo active = new ChatRoomInfo(nextRoomId.getAndIncrement(), 1, "에어팟 프로 2",
-                false, PostStatus.ACTIVE, DAO, "dao", now.minusHours(1),
-                "네, 오늘 오후 4시에 중앙도서관 1층에서 뵐까요?", now.minusMinutes(12));
+        ChatRoomInfo active = room(nextRoomId.getAndIncrement(), 1, "에어팟 프로 2",
+                false, PostStatus.ACTIVE, DAO, "dao", now.minusHours(1));
         rooms.add(active);
         List<Message> activeMessages = new ArrayList<>();
-        activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId(), ME,
+        activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId, ME,
                 "siheun", "안녕하세요, 혹시 오른쪽에 파란 스티커 붙어 있나요?", now.minusMinutes(40)));
-        activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId(), DAO,
+        activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId, DAO,
                 "dao", "네 맞습니다. 케이스 뒷면에도 작은 흠집이 있어요.", now.minusMinutes(31)));
-        activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId(), ME,
+        activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId, ME,
                 "siheun", "제 것 같습니다. 언제 뵐 수 있을까요?", now.minusMinutes(20)));
-        activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId(), DAO,
+        activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId, DAO,
                 "dao", "네, 오늘 오후 4시에 중앙도서관 1층에서 뵐까요?", now.minusMinutes(12)));
-        messages.put(active.chatRoomId(), activeMessages);
+        messages.put(active.chatRoomId, activeMessages);
 
         // 완료된 글의 채팅 — 읽기 전용(R-20).
-        ChatRoomInfo completed = new ChatRoomInfo(nextRoomId.getAndIncrement(), 7, "무선 마우스",
-                false, PostStatus.COMPLETED, JUNSEO, "junseo", now.minusDays(6),
-                "잘 받았습니다. 감사합니다!", now.minusDays(5));
+        ChatRoomInfo completed = room(nextRoomId.getAndIncrement(), 7, "무선 마우스",
+                false, PostStatus.COMPLETED, JUNSEO, "junseo", now.minusDays(6));
         rooms.add(completed);
         List<Message> completedMessages = new ArrayList<>();
-        completedMessages.add(new Message(nextMessageId.getAndIncrement(), completed.chatRoomId(),
+        completedMessages.add(new Message(nextMessageId.getAndIncrement(), completed.chatRoomId,
                 JUNSEO, "junseo", "마우스 혹시 밑면에 이니셜 있나요?", now.minusDays(6)));
-        completedMessages.add(new Message(nextMessageId.getAndIncrement(), completed.chatRoomId(),
+        completedMessages.add(new Message(nextMessageId.getAndIncrement(), completed.chatRoomId,
                 ME, "siheun", "네, J.S 라고 적혀 있습니다.", now.minusDays(6).plusMinutes(5)));
-        completedMessages.add(new Message(nextMessageId.getAndIncrement(), completed.chatRoomId(),
+        completedMessages.add(new Message(nextMessageId.getAndIncrement(), completed.chatRoomId,
                 JUNSEO, "junseo", "잘 받았습니다. 감사합니다!", now.minusDays(5)));
-        messages.put(completed.chatRoomId(), completedMessages);
+        messages.put(completed.chatRoomId, completedMessages);
 
         // 삭제된 글의 채팅 — 읽기 전용으로 보존(R-24).
-        ChatRoomInfo deleted = new ChatRoomInfo(nextRoomId.getAndIncrement(), 8, "텀블러",
-                true, PostStatus.ACTIVE, JUNSEO, "junseo", now.minusDays(8),
-                "확인해 보겠습니다.", now.minusDays(7));
+        ChatRoomInfo deleted = room(nextRoomId.getAndIncrement(), 8, "텀블러",
+                true, PostStatus.ACTIVE, JUNSEO, "junseo", now.minusDays(8));
         rooms.add(deleted);
         List<Message> deletedMessages = new ArrayList<>();
-        deletedMessages.add(new Message(nextMessageId.getAndIncrement(), deleted.chatRoomId(),
+        deletedMessages.add(new Message(nextMessageId.getAndIncrement(), deleted.chatRoomId,
                 ME, "siheun", "초록색 텀블러 혹시 뚜껑도 같이 있었나요?", now.minusDays(8)));
-        deletedMessages.add(new Message(nextMessageId.getAndIncrement(), deleted.chatRoomId(),
+        deletedMessages.add(new Message(nextMessageId.getAndIncrement(), deleted.chatRoomId,
                 JUNSEO, "junseo", "확인해 보겠습니다.", now.minusDays(7)));
-        messages.put(deleted.chatRoomId(), deletedMessages);
+        messages.put(deleted.chatRoomId, deletedMessages);
     }
 }
