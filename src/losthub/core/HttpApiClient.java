@@ -1,5 +1,6 @@
 package losthub.core;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -7,9 +8,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +31,7 @@ import losthub.model.PostSearchRequest;
  */
 public final class HttpApiClient implements ApiClient {
 
+    private static final String JSON_TYPE = "application/json; charset=utf-8";
     private static final Duration TIMEOUT = Duration.ofSeconds(15);
 
     private final String baseUrl;
@@ -58,7 +63,7 @@ public final class HttpApiClient implements ApiClient {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("username", AuthRules.normalize(username));
         body.put("password", password);
-        send(request(Endpoints.SIGN_UP).POST(json(body)).build());
+        send(request(Endpoints.SIGN_UP).header("Content-Type", JSON_TYPE).POST(json(body)).build());
     }
 
     @Override
@@ -66,7 +71,7 @@ public final class HttpApiClient implements ApiClient {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("username", AuthRules.normalize(username));
         body.put("password", password);
-        String raw = send(request(Endpoints.LOGIN).POST(json(body)).build());
+        String raw = send(request(Endpoints.LOGIN).header("Content-Type", JSON_TYPE).POST(json(body)).build());
         Session session = Session.fromJson(Json.asObject(Json.parse(raw)));
         if (session.sessionId() == null) {
             throw new ApiException("서버가 세션 정보를 주지 않았습니다.");
@@ -105,52 +110,149 @@ public final class HttpApiClient implements ApiClient {
         for (Object o : itemsOf(Json.parse(raw))) {
             posts.add(Post.fromJson(Json.asObject(o)));
         }
+        fillImages(posts);
         return posts;
     }
 
     @Override
     public Post getPost(long postId) throws ApiException {
         String raw = send(request(Endpoints.post(postId)).GET().build());
-        return Post.fromJson(Json.asObject(Json.parse(raw)));
+        Post post = Post.fromJson(Json.asObject(Json.parse(raw)));
+        fillImages(post);
+        return post;
+    }
+
+    /**
+     * 서버는 글 응답의 imageUrls 를 항상 빈 목록으로 준다.
+     * 그래서 사진 목록 API(GET /posts/{id}/images)를 따로 불러 채운다. 실패하면 사진 없음으로 둔다.
+     */
+    private void fillImages(Post post) {
+        try {
+            String raw = send(request(Endpoints.images(post.id)).GET().build());
+            List<String> urls = new ArrayList<>();
+            for (Object o : itemsOf(Json.parse(raw))) {
+                String url = Json.str(Json.asObject(o), "url");
+                if (url != null) {
+                    urls.add(url);
+                }
+            }
+            post.imageUrls = urls;
+        } catch (ApiException | RuntimeException e) {
+            // 사진을 못 가져와도 글은 보여 준다(기본 이미지 사용).
+        }
+    }
+
+    private void fillImages(List<Post> posts) {
+        posts.parallelStream().forEach(this::fillImages);
     }
 
     // ------------------------------------------------------------------
-    // 게시글 등록·수정·완료·삭제, MY 페이지 — 백엔드 API 명세가 오면 채운다.
-    // 사진 업로드 방식(multipart / 파일별)과 경로가 정해져야 한다.
+    // 게시글 등록·수정·완료·삭제, MY 페이지
     // ------------------------------------------------------------------
-
-    private static ApiException notSpecified(String what) {
-        return new ApiException(501, "NOT_SPECIFIED", what + " API 는 아직 서버 명세와 연결하지 않았습니다.", null);
-    }
 
     @Override
     public Post createPost(PostForm form) throws ApiException {
-        throw notSpecified("게시글 등록");
+        String raw = send(request(Endpoints.POSTS).header("Content-Type", JSON_TYPE).POST(json(postBody(form))).build());
+        Post created = Post.fromJson(Json.asObject(Json.parse(raw)));
+        uploadImages(created.id, form.newImages);
+        return form.newImages.isEmpty() ? created : getPost(created.id);
     }
 
     @Override
     public Post updatePost(long postId, PostForm form) throws ApiException {
-        throw notSpecified("게시글 수정");
+        // 서버에는 사진 삭제 API 가 없어서, 편집 화면에서 뺀 기존 사진은 서버에서 지워지지 않는다.
+        send(request(Endpoints.post(postId)).header("Content-Type", JSON_TYPE).PUT(json(postBody(form))).build());
+        uploadImages(postId, form.newImages);
+        return getPost(postId);
     }
 
     @Override
     public void completePost(long postId) throws ApiException {
-        throw notSpecified("게시글 완료 처리");
+        send(request(Endpoints.complete(postId)).POST(HttpRequest.BodyPublishers.noBody()).build());
     }
 
     @Override
     public void deletePost(long postId) throws ApiException {
-        throw notSpecified("게시글 삭제");
+        send(request(Endpoints.post(postId)).DELETE().build());
     }
 
     @Override
     public List<Post> getMyPosts() throws ApiException {
-        throw notSpecified("내가 등록한 글 목록");
+        String raw = send(request(Endpoints.MY_POSTS).GET().build());
+        List<Post> posts = new ArrayList<>();
+        for (Object o : itemsOf(Json.parse(raw))) {
+            posts.add(Post.fromJson(Json.asObject(o)));
+        }
+        fillImages(posts);
+        return posts;
     }
 
     @Override
     public List<Post> getContactedPosts() throws ApiException {
-        throw notSpecified("내가 연락한 글 목록");
+        List<Post> posts = new ArrayList<>();
+        for (ChatRoomInfo room : getChatRooms()) {
+            if (!room.iAmInquirer || room.postDeleted) {
+                continue;
+            }
+            try {
+                posts.add(getPost(room.postId));
+            } catch (ApiException e) {
+                if (e.statusCode() != 404) {
+                    throw e;
+                }
+            }
+        }
+        return posts;
+    }
+
+    /** 화면의 입력값을 서버 JSON 이름(itemName, location …)으로 바꾼다. 비어 있는 선택 입력은 보내지 않는다. */
+    private static Map<String, Object> postBody(PostForm f) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        if (f.type != null) {
+            body.put("type", f.type.name());
+        }
+        body.put("itemName", f.title);
+        if (f.category != null) {
+            body.put("category", f.category.name());
+        }
+        if (f.place != null && !f.place.isEmpty()) {
+            body.put("location", f.place);
+        }
+        if (f.eventDate != null) {
+            body.put("eventDate", f.eventDate.toString());
+        }
+        body.put("features", f.features == null ? "" : f.features);
+        body.put("description", f.description == null ? "" : f.description);
+        return body;
+    }
+
+    /** 사진은 한 장씩 원본 그대로 올린다(서버는 multipart 를 받지 않는다). */
+    private void uploadImages(long postId, List<File> files) throws ApiException {
+        for (File file : files) {
+            byte[] bytes;
+            try {
+                bytes = Files.readAllBytes(file.toPath());
+            } catch (IOException e) {
+                throw new ApiException("사진 파일을 읽지 못했습니다: " + file.getName(), e);
+            }
+            String lower = file.getName().toLowerCase();
+            String type = lower.endsWith(".png") ? "image/png" : "image/jpeg";
+            HttpRequest req = request(Endpoints.images(postId))
+                    .header("Content-Type", type)
+                    .header("X-File-Name", asciiName(file.getName()))
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(bytes))
+                    .build();
+            send(req);
+        }
+    }
+
+    /** 헤더에는 영문·숫자만 안전하다. 한글 파일명은 밑줄로 바꾼다. */
+    private static String asciiName(String name) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : name.toCharArray()) {
+            sb.append(c >= 0x20 && c < 0x7f ? c : '_');
+        }
+        return sb.toString();
     }
 
     // ------------------------------------------------------------------
@@ -159,42 +261,75 @@ public final class HttpApiClient implements ApiClient {
 
     @Override
     public ChatRoomInfo openChat(long postId) throws ApiException {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("postId", postId);
-        String raw = send(request(Endpoints.CHAT_ROOMS).POST(json(body)).build());
-        return ChatRoomInfo.fromJson(Json.asObject(Json.parse(raw)));
+        String raw = send(request(Endpoints.openChatRoom(postId)).POST(HttpRequest.BodyPublishers.noBody()).build());
+        return toRoomInfo(Json.asObject(Json.parse(raw)), null, new HashMap<>());
     }
 
     @Override
     public List<ChatRoomInfo> getChatRooms() throws ApiException {
-        String raw = send(request(Endpoints.CHAT_ROOMS).GET().build());
+        String raw = send(request(Endpoints.CHAT_ROOMS + "?limit=100").GET().build());
+        Map<Long, Post> postCache = new HashMap<>();
         List<ChatRoomInfo> rooms = new ArrayList<>();
         for (Object o : itemsOf(Json.parse(raw))) {
-            rooms.add(ChatRoomInfo.fromJson(Json.asObject(o)));
+            Map<String, Object> item = Json.asObject(o);
+            Map<String, Object> room = item.get("room") instanceof Map ? Json.asObject(item.get("room")) : item;
+            Map<String, Object> last = item.get("lastMessage") instanceof Map ? Json.asObject(item.get("lastMessage")) : null;
+            rooms.add(toRoomInfo(room, last, postCache));
         }
         return rooms;
     }
 
+    /** 서버의 방 정보(roomId, authorId, inquirerId …)에 글 제목·상대 정보를 채워 화면용으로 만든다. */
+    private ChatRoomInfo toRoomInfo(Map<String, Object> room, Map<String, Object> last,
+                                    Map<Long, Post> postCache) throws ApiException {
+        ChatRoomInfo r = new ChatRoomInfo();
+        r.chatRoomId = Json.num(room, "roomId", Json.num(room, "chatRoomId", 0));
+        r.postId = Json.num(room, "postId", 0);
+        long authorId = Json.num(room, "authorId", 0);
+        long inquirerId = Json.num(room, "inquirerId", 0);
+        long me = Session.currentUserId();
+        r.iAmInquirer = inquirerId == me;
+        r.otherUserId = r.iAmInquirer ? authorId : inquirerId;
+        r.createdAt = Json.dateTime(room, "createdAt");
+        r.serverReadOnly = Json.bool(room, "readOnly", false);
+        try {
+            Post post = postCache.get(r.postId);
+            if (post == null) {
+                post = getPost(r.postId);
+                postCache.put(r.postId, post);
+            }
+            if (post.title != null) {
+                r.postTitle = post.title;
+            }
+            r.postStatus = post.status;
+        } catch (ApiException e) {
+            if (e.statusCode() != 404) {
+                throw e;
+            }
+            r.postDeleted = true;   // 삭제된 글은 상세 조회가 거부된다.
+        }
+        if (last != null) {
+            r.lastMessage = Json.str(last, "content");
+            r.lastMessageAt = Json.dateTime(last, "createdAt");
+        }
+        return r;
+    }
+
     @Override
     public List<Message> getMessages(long chatRoomId) throws ApiException {
-        String raw = send(request(Endpoints.messages(chatRoomId)).GET().build());
+        String raw = send(request(Endpoints.messages(chatRoomId) + "?limit=100").GET().build());
         List<Message> messages = new ArrayList<>();
         for (Object o : itemsOf(Json.parse(raw))) {
             messages.add(Message.fromJson(Json.asObject(o)));
         }
+        Collections.reverse(messages);   // 서버는 최신순으로 주므로 오래된 것부터 보이게 뒤집는다.
         return messages;
     }
 
     @Override
     public Message sendMessage(long chatRoomId, String content) throws ApiException {
-        if (Message.isBlank(content)) {
-            throw new ApiException("빈 메시지는 보낼 수 없습니다.");
-        }
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("chatRoomId", chatRoomId);
-        body.put("content", content);
-        String raw = send(request(Endpoints.messages(chatRoomId)).POST(json(body)).build());
-        return Message.fromJson(Json.asObject(Json.parse(raw)));
+        // 서버는 메시지 전송을 WebSocket 으로만 받는다.
+        throw new ApiException(501, "WEBSOCKET_ONLY", "메시지는 실시간 연결로만 보낼 수 있습니다. 연결을 확인해 주세요.", null);
     }
 
     // ------------------------------------------------------------------
@@ -209,6 +344,7 @@ public final class HttpApiClient implements ApiClient {
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(absolute(url)))
                     .timeout(TIMEOUT)
+                    .header(Endpoints.AUTH_HEADER, "Bearer " + Session.currentId())
                     .GET()
                     .build();
             HttpResponse<byte[]> res = http.send(req, HttpResponse.BodyHandlers.ofByteArray());
@@ -230,17 +366,18 @@ public final class HttpApiClient implements ApiClient {
 
     @Override
     public ChatSocket openSocket(ChatSocket.Listener listener) {
-        return new WebSocketChatSocket(http, socketUri(), listener);
+        return new WebSocketChatSocket(http, socketBase(), listener);
     }
 
-    private URI socketUri() {
-        String url = baseUrl;
-        if (url.startsWith("https://")) {
-            url = "wss://" + url.substring("https://".length());
-        } else if (url.startsWith("http://")) {
-            url = "ws://" + url.substring("http://".length());
+    /** https://서버 → wss://서버 (경로는 방마다 붙인다). */
+    private String socketBase() {
+        if (baseUrl.startsWith("https://")) {
+            return "wss://" + baseUrl.substring("https://".length());
         }
-        return URI.create(url + Endpoints.CHAT_SOCKET);
+        if (baseUrl.startsWith("http://")) {
+            return "ws://" + baseUrl.substring("http://".length());
+        }
+        return baseUrl;
     }
 
     // ------------------------------------------------------------------
@@ -253,7 +390,7 @@ public final class HttpApiClient implements ApiClient {
                 .header("Accept", "application/json");
         String sessionId = Session.currentId();
         if (sessionId != null) {
-            b.header(Endpoints.SESSION_HEADER, sessionId);
+            b.header(Endpoints.AUTH_HEADER, "Bearer " + sessionId);
         }
         return b;
     }
@@ -264,9 +401,7 @@ public final class HttpApiClient implements ApiClient {
 
     /** 요청을 보내고 본문을 돌려준다. 2xx 가 아니면 {@link ApiException}. */
     private String send(HttpRequest request) throws ApiException {
-        HttpRequest withType = HttpRequest.newBuilder(request, (k, v) -> true)
-                .header("Content-Type", "application/json; charset=utf-8")
-                .build();
+        HttpRequest withType = request;
         try {
             HttpResponse<String> res = http.send(withType, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (res.statusCode() / 100 == 2) {
@@ -307,8 +442,9 @@ public final class HttpApiClient implements ApiClient {
             case 400:
                 return "입력한 내용을 다시 확인해 주세요.";
             case 401:
-            case 403:
                 return "세션이 만료되었습니다. 다시 로그인해 주세요.";
+            case 403:
+                return "이 작업을 할 권한이 없습니다.";
             case 404:
                 return "요청한 내용을 찾을 수 없습니다.";
             case 409:
@@ -324,7 +460,7 @@ public final class HttpApiClient implements ApiClient {
             return Json.asArray(parsed);
         }
         Map<String, Object> m = Json.asObject(parsed);
-        for (String key : new String[] {"items", "data", "content", "posts", "rooms", "messages"}) {
+        for (String key : new String[] {"items", "data", "content", "posts", "rooms", "messages", "images"}) {
             if (m.get(key) instanceof List) {
                 return Json.asArray(m.get(key));
             }

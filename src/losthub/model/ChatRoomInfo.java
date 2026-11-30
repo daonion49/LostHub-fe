@@ -18,6 +18,10 @@ public class ChatRoomInfo {
     public long postId;
     public String postTitle = "(제목 없음)";
     public boolean postDeleted;
+    /** 서버가 읽기 전용이라고 알려 준 방. */
+    public boolean serverReadOnly;
+    /** 내가 문의한 방인지(내가 연락한 글 목록에 쓴다). */
+    public boolean iAmInquirer;
     public PostStatus postStatus = PostStatus.ACTIVE;
     public long otherUserId;
     public String otherUsername = "상대";
@@ -52,7 +56,7 @@ public class ChatRoomInfo {
 
     /** 새 메시지를 보낼 수 있는지. 완료·삭제된 글의 채팅은 읽기 전용이다(R-20). */
     public boolean isReadOnly() {
-        return postDeleted || postStatus == PostStatus.COMPLETED;
+        return serverReadOnly || postDeleted || postStatus == PostStatus.COMPLETED;
     }
 
     /** 대화 목록 정렬에 쓰는 시각. 메시지가 없으면 방을 만든 시각. */

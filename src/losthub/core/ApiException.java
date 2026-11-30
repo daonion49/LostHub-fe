@@ -36,8 +36,7 @@ public class ApiException extends Exception {
 
     /** 세션이 없거나 만료된 경우(R-03, UC-01 E4). 재로그인을 요구한다. */
     public boolean isUnauthorized() {
-        return statusCode == 401 || statusCode == 403
-                || "SESSION_EXPIRED".equals(code) || "UNAUTHORIZED".equals(code);
+        return statusCode == 401 || "SESSION_EXPIRED".equals(code) || "UNAUTHORIZED".equals(code);
     }
 
     /** 서버에 닿지 못한 경우. 연결 실패 안내에 쓴다. */

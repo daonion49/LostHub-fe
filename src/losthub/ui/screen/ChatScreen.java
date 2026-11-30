@@ -314,6 +314,9 @@ public final class ChatScreen implements Screen {
         shownMessageIds.clear();
         highlightSelected(room.chatRoomId);
         applyRoomHeader(room);
+        if (socket != null) {
+            socket.joinRoom(room.chatRoomId);
+        }
 
         messagePanel.removeAll();
         messagePanel.add(centerNotice("불러오는 중입니다…"));
@@ -510,6 +513,9 @@ public final class ChatScreen implements Screen {
             }
         });
         socket.connect();
+        if (currentRoom != null) {
+            socket.joinRoom(currentRoom.chatRoomId);   // 화면에 들어오기 전에 방이 정해진 경우
+        }
     }
 
     private void closeSocket() {
