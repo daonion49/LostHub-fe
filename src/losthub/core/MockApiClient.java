@@ -1,0 +1,493 @@
+package losthub.core;
+
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.GradientPaint;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
+
+import javax.imageio.ImageIO;
+import javax.swing.SwingUtilities;
+
+import losthub.model.Category;
+import losthub.model.ChatRoomInfo;
+import losthub.model.Message;
+import losthub.model.PlaceGroup;
+import losthub.model.Post;
+import losthub.model.PostSearchRequest;
+import losthub.model.PostStatus;
+import losthub.model.PostType;
+
+/**
+ * 서버 없이 화면을 확인하기 위한 목업 {@link ApiClient}. 데이터는 메모리에만 있고 프로그램을 닫으면 사라진다.
+ *
+ * <p>검색·정렬·읽기 전용 전환 같은 규칙은 서버와 같은 기준으로 맞춰 두었다.
+ * 팀원 백엔드가 준비되면 {@code -Dlosthub.server=<주소>} 만 주면 실제 서버로 바뀐다.
+ */
+public final class MockApiClient implements ApiClient {
+
+    /** 목업 로그인 계정 안내(로그인 화면에 보여 준다). */
+    public static final String DEMO_HINT = "목업 모드: siheun / password1 로 로그인할 수 있습니다.";
+
+    private static final long ME = 1L;
+    private static final long DAO = 2L;
+    private static final long JUNSEO = 3L;
+
+    private final Map<String, String> passwords = new LinkedHashMap<>();
+    private final Map<String, Long> userIds = new LinkedHashMap<>();
+    private final List<Post> posts = new ArrayList<>();
+    private final List<ChatRoomInfo> rooms = new ArrayList<>();
+    private final Map<Long, List<Message>> messages = new LinkedHashMap<>();
+
+    private final AtomicLong nextUserId = new AtomicLong(10);
+    private final AtomicLong nextRoomId = new AtomicLong(100);
+    private final AtomicLong nextMessageId = new AtomicLong(1000);
+
+    private final List<MockChatSocket> sockets = new ArrayList<>();
+
+    public MockApiClient() {
+        seedUsers();
+        seedPosts();
+        seedChats();
+    }
+
+    @Override
+    public String describeTarget() {
+        return "목업 모드 (서버 없음)";
+    }
+
+    // ------------------------------------------------------------------
+    // F-01 회원 인증
+    // ------------------------------------------------------------------
+
+    @Override
+    public synchronized void signUp(String username, String password) throws ApiException {
+        String id = AuthRules.normalize(username);
+        String formatError = AuthRules.checkUsername(id);
+        if (formatError == null) {
+            formatError = AuthRules.checkPassword(password);
+        }
+        if (formatError != null) {
+            throw new ApiException(400, "INVALID_INPUT", formatError, null);
+        }
+        if (passwords.containsKey(id)) {
+            throw new ApiException(409, "DUPLICATE_USERNAME", "이미 사용 중인 아이디입니다.", null);
+        }
+        passwords.put(id, password);
+        userIds.put(id, nextUserId.getAndIncrement());
+        sleep(250);
+    }
+
+    @Override
+    public synchronized Session login(String username, String password) throws ApiException {
+        String id = AuthRules.normalize(username);
+        sleep(250);
+        String stored = passwords.get(id);
+        if (stored == null || !stored.equals(password)) {
+            throw new ApiException(401, "LOGIN_FAILED", "아이디 또는 비밀번호가 일치하지 않습니다.", null);
+        }
+        return new Session("mock-session-" + id, userIds.get(id), id);
+    }
+
+    @Override
+    public void logout() {
+        closeAllSockets();
+    }
+
+    // ------------------------------------------------------------------
+    // F-02 게시글 조회
+    // ------------------------------------------------------------------
+
+    @Override
+    public synchronized List<Post> searchPosts(PostSearchRequest request) throws ApiException {
+        requireSession();
+        sleep(200);
+        return request.filterAndSort(posts);
+    }
+
+    @Override
+    public synchronized Post getPost(long postId) throws ApiException {
+        requireSession();
+        for (Post p : posts) {
+            if (p.postId() == postId) {
+                if (p.isDeleted()) {
+                    throw new ApiException(404, "POST_DELETED", "삭제되었거나 존재하지 않는 게시글입니다.", null);
+                }
+                return p;
+            }
+        }
+        throw new ApiException(404, "POST_NOT_FOUND", "삭제되었거나 존재하지 않는 게시글입니다.", null);
+    }
+
+    // ------------------------------------------------------------------
+    // F-04 채팅
+    // ------------------------------------------------------------------
+
+    @Override
+    public synchronized ChatRoomInfo openChat(long postId) throws ApiException {
+        requireSession();
+        long me = Session.currentUserId();
+        Post post = findPost(postId);
+        if (post == null || post.isDeleted()) {
+            throw new ApiException(404, "POST_DELETED", "삭제되었거나 존재하지 않는 게시글입니다.", null);
+        }
+        if (post.authorId() == me) {
+            throw new ApiException(400, "OWN_POST", "자신의 게시글에는 채팅을 시작할 수 없습니다.", null);
+        }
+        if (post.status() == PostStatus.COMPLETED) {
+            throw new ApiException(400, "POST_COMPLETED", "완료된 게시글에는 새 채팅을 시작할 수 없습니다.", null);
+        }
+        // 게시글 + 문의자 조합당 방은 하나다(R-16).
+        for (ChatRoomInfo r : rooms) {
+            if (r.postId() == postId) {
+                return r;
+            }
+        }
+        ChatRoomInfo room = new ChatRoomInfo(
+                nextRoomId.getAndIncrement(), postId, post.itemName(), false,
+                post.status(), post.authorId(), nameOf(post.authorId()),
+                LocalDateTime.now(), null, null);
+        rooms.add(room);
+        messages.put(room.chatRoomId(), new ArrayList<>());
+        return room;
+    }
+
+    @Override
+    public synchronized List<ChatRoomInfo> getChatRooms() throws ApiException {
+        requireSession();
+        sleep(150);
+        List<ChatRoomInfo> copy = new ArrayList<>(rooms);
+        copy.sort(Comparator.comparing(
+                (ChatRoomInfo r) -> r.lastMessageAt() == null ? r.createdAt() : r.lastMessageAt(),
+                Comparator.nullsFirst(Comparator.<LocalDateTime>naturalOrder())).reversed());
+        return copy;
+    }
+
+    @Override
+    public synchronized List<Message> getMessages(long chatRoomId) throws ApiException {
+        requireSession();
+        sleep(150);
+        List<Message> list = messages.get(chatRoomId);
+        if (list == null) {
+            throw new ApiException(404, "ROOM_NOT_FOUND", "채팅방을 찾을 수 없습니다.", null);
+        }
+        return new ArrayList<>(list);
+    }
+
+    @Override
+    public synchronized Message sendMessage(long chatRoomId, String content) throws ApiException {
+        requireSession();
+        if (Message.isBlank(content)) {
+            throw new ApiException(400, "BLANK_MESSAGE", "빈 메시지는 보낼 수 없습니다.", null);
+        }
+        ChatRoomInfo room = findRoom(chatRoomId);
+        if (room == null) {
+            throw new ApiException(404, "ROOM_NOT_FOUND", "채팅방을 찾을 수 없습니다.", null);
+        }
+        if (room.isReadOnly()) {
+            throw new ApiException(400, "READ_ONLY", "완료 또는 삭제된 게시글의 대화에는 새 메시지를 보낼 수 없습니다.", null);
+        }
+        Message saved = new Message(nextMessageId.getAndIncrement(), chatRoomId,
+                Session.currentUserId(), Session.currentUsername(), content.trim(), LocalDateTime.now());
+        messages.get(chatRoomId).add(saved);
+        replaceRoom(room, saved);
+        return saved;
+    }
+
+    // ------------------------------------------------------------------
+    // F-03 사진 — 목업에서는 간단한 그림을 그려 준다.
+    // ------------------------------------------------------------------
+
+    @Override
+    public byte[] fetchImage(String url) throws ApiException {
+        sleep(120);
+        int seed = Math.abs(url == null ? 0 : url.hashCode());
+        BufferedImage img = new BufferedImage(480, 360, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Color a = Color.getHSBColor((seed % 360) / 360f, 0.28f, 0.95f);
+        Color b = Color.getHSBColor(((seed % 360) + 40) / 360f, 0.42f, 0.78f);
+        g.setPaint(new GradientPaint(0, 0, a, 480, 360, b));
+        g.fillRect(0, 0, 480, 360);
+        g.setColor(new Color(255, 255, 255, 110));
+        g.fillOval(300, 60, 120, 120);
+        g.fillRoundRect(60, 200, 240, 110, 24, 24);
+        g.dispose();
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            ImageIO.write(img, "png", out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new ApiException("이미지를 만들지 못했습니다.", e);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // F-05 실시간 연결 — 저장된 메시지를 그대로 되돌려 준다.
+    // ------------------------------------------------------------------
+
+    @Override
+    public ChatSocket openSocket(ChatSocket.Listener listener) {
+        MockChatSocket socket = new MockChatSocket(listener);
+        synchronized (sockets) {
+            sockets.add(socket);
+        }
+        return socket;
+    }
+
+    private void closeAllSockets() {
+        synchronized (sockets) {
+            for (MockChatSocket s : new ArrayList<>(sockets)) {
+                s.close();
+            }
+            sockets.clear();
+        }
+    }
+
+    /** 목업 소켓. 보낸 메시지를 서버처럼 저장한 뒤 되돌려 준다. */
+    private final class MockChatSocket implements ChatSocket {
+
+        private final ChatSocket.Listener listener;
+        private volatile boolean open;
+
+        MockChatSocket(ChatSocket.Listener listener) {
+            this.listener = listener;
+        }
+
+        @Override
+        public void connect() {
+            open = true;
+            SwingUtilities.invokeLater(() -> listener.onStateChanged(true, null));
+        }
+
+        @Override
+        public boolean send(long chatRoomId, String content) {
+            if (!open || Message.isBlank(content)) {
+                return false;
+            }
+            try {
+                Message saved = sendMessage(chatRoomId, content);
+                SwingUtilities.invokeLater(() -> listener.onMessage(saved));
+                return true;
+            } catch (ApiException e) {
+                SwingUtilities.invokeLater(() -> listener.onStateChanged(open, e.getMessage()));
+                return false;
+            }
+        }
+
+        @Override
+        public void close() {
+            open = false;
+            synchronized (sockets) {
+                sockets.remove(this);
+            }
+        }
+
+        @Override
+        public boolean isOpen() {
+            return open;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 내부 도우미
+    // ------------------------------------------------------------------
+
+    private void requireSession() throws ApiException {
+        if (!Session.isLoggedIn()) {
+            throw new ApiException(401, "UNAUTHORIZED", "세션이 만료되었습니다. 다시 로그인해 주세요.", null);
+        }
+    }
+
+    private Post findPost(long postId) {
+        for (Post p : posts) {
+            if (p.postId() == postId) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private ChatRoomInfo findRoom(long roomId) {
+        for (ChatRoomInfo r : rooms) {
+            if (r.chatRoomId() == roomId) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    /** 마지막 메시지 미리보기를 갱신한다. */
+    private void replaceRoom(ChatRoomInfo room, Message last) {
+        int idx = rooms.indexOf(room);
+        if (idx < 0) {
+            return;
+        }
+        rooms.set(idx, new ChatRoomInfo(room.chatRoomId(), room.postId(), room.postTitle(),
+                room.isPostDeleted(), room.postStatus(), room.otherUserId(), room.otherUsername(),
+                room.createdAt(), last.content(), last.sentAt()));
+    }
+
+    private String nameOf(long userId) {
+        if (userId == ME) {
+            return "siheun";
+        }
+        if (userId == DAO) {
+            return "dao";
+        }
+        if (userId == JUNSEO) {
+            return "junseo";
+        }
+        return "user" + userId;
+    }
+
+    private static void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 예시 데이터
+    // ------------------------------------------------------------------
+
+    private void seedUsers() {
+        passwords.put("siheun", "password1");
+        userIds.put("siheun", ME);
+        passwords.put("dao", "password1");
+        userIds.put("dao", DAO);
+        passwords.put("junseo", "password1");
+        userIds.put("junseo", JUNSEO);
+    }
+
+    private void seedPosts() {
+        LocalDate today = LocalDate.now();
+        LocalDateTime now = LocalDateTime.now();
+        long id = 1;
+
+        posts.add(Post.builder().postId(id++).authorId(DAO).authorName("dao")
+                .type(PostType.FOUND).itemName("에어팟 프로 2")
+                .category(Category.ELECTRONICS).location(PlaceGroup.LIBRARY).placeDetail("3층 열람실")
+                .eventDate(today).features("흰색 케이스, 오른쪽에 스티커")
+                .description("도서관 3층 열람실 창가 자리에서 주웠습니다. 사무실에 맡겨 두었습니다.")
+                .status(PostStatus.ACTIVE).imageUrls(List.of("mock://image/airpods"))
+                .createdAt(now.minusHours(1)).build());
+
+        posts.add(Post.builder().postId(id++).authorId(JUNSEO).authorName("junseo")
+                .type(PostType.LOST).itemName("검정 반지갑")
+                .category(Category.WALLET_BAG).location(PlaceGroup.STUDENT_HALL).placeDetail("1층 식당")
+                .eventDate(today.minusDays(1)).features("안에 학생증과 체크카드")
+                .description("점심시간에 식당에서 잃어버렸습니다. 연락 주시면 사례하겠습니다.")
+                .status(PostStatus.ACTIVE).imageUrls(List.of())
+                .createdAt(now.minusHours(3)).build());
+
+        posts.add(Post.builder().postId(id++).authorId(DAO).authorName("dao")
+                .type(PostType.FOUND).itemName("학생증")
+                .category(Category.CARD_ID).location(PlaceGroup.ENGINEERING_AI).placeDetail("2공학관 엘리베이터")
+                .eventDate(today.minusDays(2)).features("사진은 가렸습니다")
+                .description("개인정보가 있어 사진은 가렸습니다. 이름 확인 후 돌려드리겠습니다.")
+                .status(PostStatus.ACTIVE).imageUrls(List.of("mock://image/idcard"))
+                .createdAt(now.minusHours(8)).build());
+
+        posts.add(Post.builder().postId(id++).authorId(ME).authorName("siheun")
+                .type(PostType.LOST).itemName("파란 우산")
+                .category(Category.ETC).location(PlaceGroup.HUMANITIES)
+                .eventDate(today.minusDays(3)).features("손잡이에 이름 적어둠")
+                .description("인문대 2층 강의실에 두고 나왔습니다.")
+                .status(PostStatus.ACTIVE).imageUrls(List.of())
+                .createdAt(now.minusDays(1)).build());
+
+        posts.add(Post.builder().postId(id++).authorId(JUNSEO).authorName("junseo")
+                .type(PostType.FOUND).itemName("노트북 충전기")
+                .category(Category.ELECTRONICS).location(PlaceGroup.NATURAL_LIFE)
+                .eventDate(null)                // 날짜 미입력 — 기간 검색에서는 제외된다
+                .features("65W USB-C, 흰색")
+                .description("자연과학대 3층 복도 콘센트에 꽂혀 있었습니다.")
+                .status(PostStatus.ACTIVE).imageUrls(List.of("mock://image/charger"))
+                .createdAt(now.minusDays(2)).build());
+
+        posts.add(Post.builder().postId(id++).authorId(DAO).authorName("dao")
+                .type(PostType.LOST).itemName("전공 교재 (운영체제)")
+                .category(Category.BOOK_STATIONERY).location(PlaceGroup.LIBRARY)
+                .eventDate(today.minusDays(10)).features("표지에 메모 많음")
+                .description("도서관 반납대 근처에서 사라졌습니다.")
+                .status(PostStatus.ACTIVE).imageUrls(List.of())
+                .createdAt(now.minusDays(4)).build());
+
+        // 완료된 글 — 메인·검색에서 제외되지만 기존 채팅은 읽기 전용으로 남는다(R-15, R-20).
+        posts.add(Post.builder().postId(id++).authorId(ME).authorName("siheun")
+                .type(PostType.FOUND).itemName("무선 마우스")
+                .category(Category.ELECTRONICS).location(PlaceGroup.ENGINEERING_AI)
+                .eventDate(today.minusDays(6)).features("로지텍, 회색")
+                .description("주인을 찾아 돌려드렸습니다.")
+                .status(PostStatus.COMPLETED).imageUrls(List.of())
+                .createdAt(now.minusDays(6)).build());
+
+        // 삭제된 글 — 목록·검색·상세에서 제외된다(R-24).
+        posts.add(Post.builder().postId(id++).authorId(JUNSEO).authorName("junseo")
+                .type(PostType.LOST).itemName("텀블러")
+                .category(Category.ETC).location(PlaceGroup.DORMITORY)
+                .eventDate(today.minusDays(8)).features("초록색")
+                .description("삭제된 게시글 예시입니다.")
+                .status(PostStatus.ACTIVE).deleted(true).imageUrls(List.of())
+                .createdAt(now.minusDays(8)).build());
+    }
+
+    private void seedChats() {
+        LocalDateTime now = LocalDateTime.now();
+
+        // 진행 중인 글의 채팅 — 메시지를 주고받을 수 있다.
+        ChatRoomInfo active = new ChatRoomInfo(nextRoomId.getAndIncrement(), 1, "에어팟 프로 2",
+                false, PostStatus.ACTIVE, DAO, "dao", now.minusHours(1),
+                "네, 오늘 오후 4시에 중앙도서관 1층에서 뵐까요?", now.minusMinutes(12));
+        rooms.add(active);
+        List<Message> activeMessages = new ArrayList<>();
+        activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId(), ME,
+                "siheun", "안녕하세요, 혹시 오른쪽에 파란 스티커 붙어 있나요?", now.minusMinutes(40)));
+        activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId(), DAO,
+                "dao", "네 맞습니다. 케이스 뒷면에도 작은 흠집이 있어요.", now.minusMinutes(31)));
+        activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId(), ME,
+                "siheun", "제 것 같습니다. 언제 뵐 수 있을까요?", now.minusMinutes(20)));
+        activeMessages.add(new Message(nextMessageId.getAndIncrement(), active.chatRoomId(), DAO,
+                "dao", "네, 오늘 오후 4시에 중앙도서관 1층에서 뵐까요?", now.minusMinutes(12)));
+        messages.put(active.chatRoomId(), activeMessages);
+
+        // 완료된 글의 채팅 — 읽기 전용(R-20).
+        ChatRoomInfo completed = new ChatRoomInfo(nextRoomId.getAndIncrement(), 7, "무선 마우스",
+                false, PostStatus.COMPLETED, JUNSEO, "junseo", now.minusDays(6),
+                "잘 받았습니다. 감사합니다!", now.minusDays(5));
+        rooms.add(completed);
+        List<Message> completedMessages = new ArrayList<>();
+        completedMessages.add(new Message(nextMessageId.getAndIncrement(), completed.chatRoomId(),
+                JUNSEO, "junseo", "마우스 혹시 밑면에 이니셜 있나요?", now.minusDays(6)));
+        completedMessages.add(new Message(nextMessageId.getAndIncrement(), completed.chatRoomId(),
+                ME, "siheun", "네, J.S 라고 적혀 있습니다.", now.minusDays(6).plusMinutes(5)));
+        completedMessages.add(new Message(nextMessageId.getAndIncrement(), completed.chatRoomId(),
+                JUNSEO, "junseo", "잘 받았습니다. 감사합니다!", now.minusDays(5)));
+        messages.put(completed.chatRoomId(), completedMessages);
+
+        // 삭제된 글의 채팅 — 읽기 전용으로 보존(R-24).
+        ChatRoomInfo deleted = new ChatRoomInfo(nextRoomId.getAndIncrement(), 8, "텀블러",
+                true, PostStatus.ACTIVE, JUNSEO, "junseo", now.minusDays(8),
+                "확인해 보겠습니다.", now.minusDays(7));
+        rooms.add(deleted);
+        List<Message> deletedMessages = new ArrayList<>();
+        deletedMessages.add(new Message(nextMessageId.getAndIncrement(), deleted.chatRoomId(),
+                ME, "siheun", "초록색 텀블러 혹시 뚜껑도 같이 있었나요?", now.minusDays(8)));
+        deletedMessages.add(new Message(nextMessageId.getAndIncrement(), deleted.chatRoomId(),
+                JUNSEO, "junseo", "확인해 보겠습니다.", now.minusDays(7)));
+        messages.put(deleted.chatRoomId(), deletedMessages);
+    }
+}

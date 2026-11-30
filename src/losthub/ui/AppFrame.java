@@ -1,0 +1,204 @@
+package losthub.ui;
+
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
+
+import losthub.core.Api;
+import losthub.core.ApiException;
+import losthub.core.Session;
+import losthub.model.ChatRoomInfo;
+import losthub.model.PostType;
+import losthub.ui.screen.ChatScreen;
+import losthub.ui.screen.LoginScreen;
+import losthub.ui.screen.MainScreen;
+import losthub.ui.screen.PlaceholderScreen;
+import losthub.ui.screen.PostDetailScreen;
+import losthub.ui.screen.SearchScreen;
+import losthub.ui.screen.SignUpScreen;
+
+/**
+ * 공통 화면 틀. 상단 바 하나를 두고 가운데 화면만 카드로 바꿔 끼운다.
+ *
+ * <p>모든 서비스 화면은 로그인 후에만 열리고, 세션이 없으면 로그인 화면으로 돌린다(R-03).
+ */
+public final class AppFrame extends JFrame implements Nav {
+
+    private static final long serialVersionUID = 1L;
+
+    private static final String LOGIN = "login";
+    private static final String SIGN_UP = "signUp";
+    private static final String MAIN = "main";
+    private static final String SEARCH = "search";
+    private static final String CHAT = "chat";
+    private static final String DETAIL = "detail";
+    private static final String MY_PAGE = "myPage";
+    private static final String POST_FORM = "postForm";
+
+    private final CardLayout cards = new CardLayout();
+    private final JPanel content = new JPanel(cards);
+    private final TopBar topBar = new TopBar(this);
+    private final Map<String, Screen> screens = new LinkedHashMap<>();
+
+    private Screen showing;
+
+    public AppFrame() {
+        super("LostHub — 캠퍼스 분실물 찾기");
+        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        setMinimumSize(new Dimension(1000, 680));
+        setSize(new Dimension(1180, 780));
+        setLocationRelativeTo(null);
+
+        content.setBackground(Theme.BG);
+
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(Theme.BG);
+        root.add(topBar, BorderLayout.NORTH);
+        root.add(content, BorderLayout.CENTER);
+        setContentPane(root);
+
+        register(LOGIN, new LoginScreen(this));
+        register(SIGN_UP, new SignUpScreen(this));
+        register(MAIN, new MainScreen(this));
+        register(SEARCH, new SearchScreen(this));
+        register(CHAT, new ChatScreen(this));
+        register(MY_PAGE, PlaceholderScreen.myPage(this));
+        register(POST_FORM, PlaceholderScreen.postForm(this));
+
+        showLogin();
+    }
+
+    private void register(String key, Screen screen) {
+        screens.put(key, screen);
+        content.add(screen.component(), key);
+    }
+
+    private void show(String key) {
+        Screen next = screens.get(key);
+        if (next == null) {
+            return;
+        }
+        if (showing != null && showing != next) {
+            showing.onHide();
+        }
+        showing = next;
+        topBar.setVisible(next.showsTopBar());
+        topBar.refresh(next.title());
+        cards.show(content, key);
+        next.onShow();
+        content.revalidate();
+        content.repaint();
+    }
+
+    /** 로그인이 필요한 화면으로 가기 전 검사(R-03, UC-01 E3). */
+    private boolean requireLogin() {
+        if (Session.isLoggedIn()) {
+            return true;
+        }
+        Dialogs.error(this, "로그인 후 이용할 수 있습니다.");
+        showLogin();
+        return false;
+    }
+
+    // ------------------------------------------------------------------
+    // Nav
+    // ------------------------------------------------------------------
+
+    @Override
+    public void showLogin() {
+        show(LOGIN);
+    }
+
+    @Override
+    public void showSignUp() {
+        show(SIGN_UP);
+    }
+
+    @Override
+    public void showMain() {
+        if (requireLogin()) {
+            topBar.setKeyword(null);
+            show(MAIN);
+        }
+    }
+
+    @Override
+    public void showSearch(String keyword) {
+        if (!requireLogin()) {
+            return;
+        }
+        topBar.setKeyword(keyword);
+        ((SearchScreen) screens.get(SEARCH)).setKeyword(keyword);
+        show(SEARCH);
+    }
+
+    @Override
+    public void showPostDetail(long postId) {
+        if (!requireLogin()) {
+            return;
+        }
+        // 상세 화면은 글마다 새로 만든다(이전 글 내용이 남지 않도록).
+        Screen previous = screens.remove(DETAIL);
+        if (previous != null) {
+            content.remove(previous.component());
+        }
+        register(DETAIL, new PostDetailScreen(this, postId));
+        show(DETAIL);
+    }
+
+    @Override
+    public void showChatList() {
+        if (requireLogin()) {
+            ((ChatScreen) screens.get(CHAT)).selectRoom(null);
+            show(CHAT);
+        }
+    }
+
+    @Override
+    public void openChatRoom(ChatRoomInfo room) {
+        if (requireLogin()) {
+            ((ChatScreen) screens.get(CHAT)).selectRoom(room);
+            show(CHAT);
+        }
+    }
+
+    @Override
+    public void showMyPage() {
+        if (requireLogin()) {
+            show(MY_PAGE);
+        }
+    }
+
+    @Override
+    public void showPostForm(PostType type) {
+        if (requireLogin()) {
+            show(POST_FORM);
+        }
+    }
+
+    @Override
+    public void logout() {
+        Api.get().logout();          // 서버 세션 무효화(목업에서는 소켓 정리)
+        Session.clear();             // 클라이언트 세션 ID 삭제(UC-01 S2)
+        topBar.setKeyword(null);
+        showLogin();
+    }
+
+    @Override
+    public void handleApiError(Component owner, ApiException error) {
+        if (error.isUnauthorized()) {
+            Session.clear();
+            Dialogs.sessionExpired(owner == null ? this : owner);
+            showLogin();
+            return;
+        }
+        Dialogs.error(owner == null ? this : owner, error.getMessage());
+    }
+}
