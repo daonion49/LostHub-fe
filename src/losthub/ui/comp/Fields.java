@@ -29,9 +29,15 @@ final class Fields {
         g2.dispose();
     }
 
-    /** 입력이 비었을 때 안내 문구를 그린다. */
+    /**
+     * 입력이 비었을 때 안내 문구를 그린다.
+     *
+     * <p>칸을 누른 뒤에도 — 커서가 깜빡이는 동안에도 — 글자를 적기 전까지는 계속 보여 준다.
+     * 무엇을 적는 칸인지 입력 직전까지 알 수 있어야 한다. 커서는 초록색이라
+     * 첫 글자와 겹쳐도 구분된다(입력칸에서 setCaretColor 로 정한다).
+     */
     static void paintHint(Graphics g, JTextComponent field, String hint, boolean empty) {
-        if (hint == null || !empty || field.isFocusOwner()) {
+        if (hint == null || !empty) {
             return;
         }
         Graphics2D g2 = (Graphics2D) g.create();
