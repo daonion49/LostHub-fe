@@ -63,10 +63,16 @@ public final class PostCard extends JComponent {
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         setToolTipText(post.title);
 
-        ImageLoader.loadCover(post.thumbnailUrl(), WIDTH, PHOTO_H, image -> {
+        java.util.function.Consumer<java.awt.Image> show = image -> {
             this.photo = image;
             repaint();
-        });
+        };
+        if (post.thumbnailUrl() != null) {
+            ImageLoader.loadCover(post.thumbnailUrl(), WIDTH, PHOTO_H, show);
+        } else {
+            // 목록 조회는 사진 주소를 비워 두므로 카드가 뜬 뒤 따로 받아 온다
+            ImageLoader.loadCoverOfPost(post.id, WIDTH, PHOTO_H, show);
+        }
 
         addMouseListener(new MouseAdapter() {
             @Override

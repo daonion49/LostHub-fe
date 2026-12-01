@@ -80,6 +80,14 @@ public interface ApiClient {
 
     // --- F-03 사진 조회 -------------------------------------------------
 
+    /**
+     * 글 하나의 사진 주소 목록.
+     *
+     * <p>목록 조회는 글마다 사진을 캐묻지 않고 글만 먼저 돌려준다(그래야 목록이 바로 뜬다).
+     * 카드가 화면에 걸린 뒤 이 메서드로 사진을 따로 받아 채운다.
+     */
+    java.util.List<String> imageUrls(long postId) throws ApiException;
+
     /** 사진 내려받기. 실패하면 화면에서 기본 이미지를 쓴다(UC-03 A4). */
     byte[] fetchImage(String url) throws ApiException;
 

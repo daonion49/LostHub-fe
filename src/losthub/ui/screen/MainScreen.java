@@ -75,6 +75,8 @@ public final class MainScreen implements Screen {
     private List<Post> loaded = new ArrayList<>();
     /** 늦게 도착한 응답이 새 목록을 덮어쓰지 않게 세는 번호. */
     private int loadSeq;
+    /** 첫 조회가 아직 오는 중인가. 그 사이 칩을 눌러도 '없음'이 아니라 '불러오는 중'을 보여 준다. */
+    private boolean loading;
 
     public MainScreen(Nav nav) {
         this.nav = nav;
@@ -279,6 +281,7 @@ public final class MainScreen implements Screen {
      * 칩 선택은 {@link #render()} 가 받아 둔 목록에서 바로 걸러 내므로 기다릴 일이 없다.
      */
     private void reload() {
+        loading = true;
         if (loaded.isEmpty()) {
             list.showLoading();
             countLabel.setText("");
@@ -293,6 +296,7 @@ public final class MainScreen implements Screen {
                     loaded = posts.stream()
                             .filter(p -> !p.deleted)
                             .collect(Collectors.toList());
+                    loading = false;
                     render();
                 },
                 error -> {
@@ -300,6 +304,7 @@ public final class MainScreen implements Screen {
                         return;
                     }
                     loaded = new ArrayList<>();
+                    loading = false;
                     list.showError(error.getMessage());
                     nav.handleApiError(root, error);
                 });
@@ -307,6 +312,11 @@ public final class MainScreen implements Screen {
 
     /** 받아 둔 목록에서 지금 고른 칩에 맞는 글만 그린다(서버에 묻지 않는다). */
     private void render() {
+        if (loading && loaded.isEmpty()) {
+            list.showLoading();         // 아직 받는 중이다 — '없음'으로 오해하지 않게
+            countLabel.setText("");
+            return;
+        }
         List<Post> visible = loaded.stream()
                 .filter(this::matchesChips)
                 .collect(Collectors.toList());

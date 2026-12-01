@@ -109,7 +109,8 @@ public final class HttpApiClient implements ApiClient {
         for (Object o : itemsOf(Json.parse(raw))) {
             posts.add(Post.fromJson(Json.asObject(o)));
         }
-        fillImages(posts);
+        // 사진은 글마다 요청이 한 번씩 더 드니 여기서 받지 않는다.
+        // 카드가 화면에 걸린 뒤 imageUrls(id) 로 따로 채운다 — 목록이 바로 뜬다.
         return posts;
     }
 
@@ -125,17 +126,22 @@ public final class HttpApiClient implements ApiClient {
      * 서버는 글 응답의 imageUrls 를 항상 빈 목록으로 준다.
      * 그래서 사진 목록 API(GET /posts/{id}/images)를 따로 불러 채운다. 실패하면 사진 없음으로 둔다.
      */
+    @Override
+    public List<String> imageUrls(long postId) throws ApiException {
+        String raw = send(request(Endpoints.images(postId)).GET().build());
+        List<String> urls = new ArrayList<>();
+        for (Object o : itemsOf(Json.parse(raw))) {
+            String url = Json.str(Json.asObject(o), "url");
+            if (url != null) {
+                urls.add(url);
+            }
+        }
+        return urls;
+    }
+
     private void fillImages(Post post) {
         try {
-            String raw = send(request(Endpoints.images(post.id)).GET().build());
-            List<String> urls = new ArrayList<>();
-            for (Object o : itemsOf(Json.parse(raw))) {
-                String url = Json.str(Json.asObject(o), "url");
-                if (url != null) {
-                    urls.add(url);
-                }
-            }
-            post.imageUrls = urls;
+            post.imageUrls = imageUrls(post.id);
         } catch (ApiException | RuntimeException e) {
             // 사진을 못 가져와도 글은 보여 준다(기본 이미지 사용).
         }

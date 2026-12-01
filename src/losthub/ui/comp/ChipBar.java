@@ -107,7 +107,9 @@ public final class ChipBar<T> extends JPanel {
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             MouseInputAdapter mouse = new MouseInputAdapter() {
                 @Override
-                public void mouseClicked(java.awt.event.MouseEvent e) {
+                public void mousePressed(java.awt.event.MouseEvent e) {
+                    // 누르는 순간 바로 바꾼다. mouseClicked 는 누른 채 손이 조금만
+                    // 움직여도 오지 않아 한 번에 안 눌리는 것처럼 보인다.
                     select(Chip.this.value);
                 }
 

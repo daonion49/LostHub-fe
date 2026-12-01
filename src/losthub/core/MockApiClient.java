@@ -337,6 +337,16 @@ public final class MockApiClient implements ApiClient {
     // ------------------------------------------------------------------
 
     @Override
+    public synchronized java.util.List<String> imageUrls(long postId) throws ApiException {
+        for (Post p : posts) {
+            if (p.id == postId && p.imageUrls != null) {
+                return new ArrayList<>(p.imageUrls);
+            }
+        }
+        return new ArrayList<>();
+    }
+
+    @Override
     public byte[] fetchImage(String url) throws ApiException {
         sleep(120);
         int seed = Math.abs(url == null ? 0 : url.hashCode());
