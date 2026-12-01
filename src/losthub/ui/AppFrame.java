@@ -87,7 +87,9 @@ public final class AppFrame extends JFrame implements Nav, Navigator {
         }
         if (showing != null && showing != next) {
             showing.onHide();
-            if (showingKey != null && !goingBack) {
+            // 등록·수정 화면은 기록하지 않는다. 등록을 마치고 상세에서 뒤로 가면
+            // 이미 제출한 등록 화면이 아니라 그 앞 화면으로 돌아가야 한다.
+            if (showingKey != null && !goingBack && !POST_FORM.equals(showingKey)) {
                 history.push(showingKey);       // goBack() 에서 쓴다
             }
         }
