@@ -42,6 +42,7 @@ public final class MainScreen implements Screen {
 
     /** 구분 칩의 선택지. 라벨은 시안을 따른다. */
     private enum TypeChoice {
+        ALL("전체", null),
         FOUND("주웠어요 (습득물)", PostType.FOUND),
         LOST("찾아요 (분실물)", PostType.LOST);
 
@@ -74,11 +75,10 @@ public final class MainScreen implements Screen {
             reload();
         });
 
-        // 시안에는 '주웠어요 / 찾아요' 두 개만 있고 습득물이 기본 선택이다.
+        // 보고서 UC-03 A2·28쪽: 구분의 기본값은 '전체'다. 라벨은 Figma 문구를 쓴다.
         typeChips = new ChipBar<>(
-                Arrays.asList(TypeChoice.FOUND, TypeChoice.LOST),
-                t -> t.label, TypeChoice.FOUND);
-        request.type(PostType.FOUND);
+                Arrays.asList(TypeChoice.ALL, TypeChoice.FOUND, TypeChoice.LOST),
+                t -> t.label, TypeChoice.ALL);
         typeChips.onSelect(t -> {
             request.type(t.type);
             reload();
