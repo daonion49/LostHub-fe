@@ -21,7 +21,7 @@ import losthub.ui.Theme;
 public final class ChatBubble extends JPanel {
 
     private static final long serialVersionUID = 1L;
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("MM/dd HH:mm");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("a h:mm", java.util.Locale.KOREAN);
     private static final int MAX_WIDTH = 420;
 
     public ChatBubble(Message message, long myUserId) {
@@ -34,8 +34,7 @@ public final class ChatBubble extends JPanel {
         column.setOpaque(false);
         column.add(bubble, BorderLayout.CENTER);
 
-        String meta = (mine ? "나" : message.senderName == null ? "상대" : message.senderName)
-                + "  ·  " + (message.sentAt == null ? "" : message.sentAt.format(TIME));
+        String meta = message.sentAt == null ? "" : message.sentAt.format(TIME);
         JPanel metaRow = new JPanel(new FlowLayout(mine ? FlowLayout.RIGHT : FlowLayout.LEFT, 0, 0));
         metaRow.setOpaque(false);
         metaRow.add(Theme.label(meta, Theme.TINY, Theme.TEXT_FAINT));

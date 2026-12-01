@@ -46,6 +46,7 @@ public final class ChatRoomRow extends JPanel {
         setPreferredSize(new Dimension(280, 82));
         setAlignmentX(LEFT_ALIGNMENT);
 
+        add(avatarBox(room), BorderLayout.WEST);
         add(texts(room), BorderLayout.CENTER);
         add(Theme.label(room.lastMessageAt == null ? "" : room.lastMessageAt.format(WHEN),
                 Theme.TINY, Theme.TEXT_FAINT), BorderLayout.EAST);
@@ -71,6 +72,14 @@ public final class ChatRoomRow extends JPanel {
             }
         };
         addMouseTo(this, click);
+    }
+
+    /** 왼쪽 동그란 아바타. */
+    private static JPanel avatarBox(ChatRoomInfo room) {
+        JPanel box = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 4));
+        box.setOpaque(false);
+        box.add(Avatar.of(room.otherUsername, 34));
+        return box;
     }
 
     /** 상대 아이디 + 읽기 전용 배지 줄. */
@@ -117,11 +126,20 @@ public final class ChatRoomRow extends JPanel {
         return room;
     }
 
-    /** 지금 열려 있는 방인지 표시한다. */
+    /** 지금 열려 있는 방인지 표시한다. 시안처럼 왼쪽에 녹색 막대를 둔다. */
     public void setSelected(boolean selected) {
         this.selected = selected;
         setBackground(selected ? Theme.PRIMARY_SOFT : Theme.SURFACE);
         repaint();
+    }
+
+    @Override
+    protected void paintComponent(java.awt.Graphics g) {
+        super.paintComponent(g);
+        if (selected) {
+            g.setColor(Theme.PRIMARY);
+            g.fillRect(0, 0, 4, getHeight());
+        }
     }
 
     private static void addMouseTo(Component c, MouseListener listener) {

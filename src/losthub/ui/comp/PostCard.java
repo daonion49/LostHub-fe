@@ -39,6 +39,9 @@ public final class PostCard extends JComponent {
     public static final int HEIGHT = 294;
 
     private static final int PHOTO_H = 150;
+    /** 시안의 카드 날짜 표기(11/18). */
+    private static final java.time.format.DateTimeFormatter CARD_DATE =
+            java.time.format.DateTimeFormatter.ofPattern("M/d");
     private static final int PAD = 16;
     private static final int RADIUS = 16;
 
@@ -206,7 +209,7 @@ public final class PostCard extends JComponent {
             sb.append(' ').append(post.placeDetail);
         }
         sb.append("  ·  ");
-        sb.append(post.eventDate == null ? "날짜 미입력" : post.eventDate.toString());
+        sb.append(post.eventDate == null ? "날짜 미입력" : post.eventDate.format(CARD_DATE));
         return sb.toString();
     }
 

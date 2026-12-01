@@ -16,6 +16,9 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import losthub.core.Api;
+import losthub.model.Category;
+import losthub.model.Period;
+import losthub.model.PlaceGroup;
 import losthub.model.Post;
 import losthub.model.PostSearchRequest;
 import losthub.model.PostType;
@@ -25,14 +28,15 @@ import losthub.ui.Screen;
 import losthub.ui.Theme;
 import losthub.ui.comp.ChipBar;
 import losthub.ui.comp.FlatButton;
+import losthub.ui.comp.HintTextField;
 import losthub.ui.comp.PostSectionList;
-import losthub.ui.comp.SearchFilterPanel;
+import losthub.ui.comp.SelectButton;
 
 /**
- * 검색 결과 화면. 보고서 27~28쪽 시안 / UC-03 S1·S2.
+ * 검색 결과 화면. Figma 3번 '검색 결과' 시안 / UC-03 S1·S2.
  *
- * <p>결과를 습득물·분실물 두 구역으로 나눠 최신순으로 보여 주고, 탭으로 원하는 구역만 본다(R-11).
- * 검색어와 필터는 함께 적용되며(A1), 필터는 한 번에 초기화할 수 있다(R-10).
+ * <p>위쪽 흰 패널에 검색어 칸과 선택 조건(구분·카테고리·장소·기간) 드롭다운을 항상 펼쳐 두고,
+ * 아래에 습득물·분실물 두 구역을 테두리 상자로 나눠 최신순으로 보여 준다(R-10, R-11).
  * 결과가 없으면 안내 문구를 보여 준다(R-12).
  */
 public final class SearchScreen implements Screen {
@@ -50,84 +54,144 @@ public final class SearchScreen implements Screen {
         }
     }
 
+    /** 구분 드롭다운의 선택지. */
+    private enum TypeChoice {
+        ALL("전체", null),
+        FOUND("습득물", PostType.FOUND),
+        LOST("분실물", PostType.LOST);
+
+        private final String label;
+        private final PostType type;
+
+        TypeChoice(String label, PostType type) {
+            this.label = label;
+            this.type = type;
+        }
+
+        static TypeChoice of(PostType type) {
+            for (TypeChoice c : values()) {
+                if (c.type == type) {
+                    return c;
+                }
+            }
+            return ALL;
+        }
+    }
+
     private final Nav nav;
     private final JPanel root = new JPanel(new BorderLayout());
     private final PostSearchRequest request = PostSearchRequest.empty();
     private final PostSectionList list;
-    private final SearchFilterPanel filters;
     private final ChipBar<Tab> tabs;
 
-    private final JLabel summary = Theme.sub("");
-    private final losthub.ui.comp.HintTextField searchField =
-            new losthub.ui.comp.HintTextField("물품명·특징·설명으로 검색", 18);
-    private final FlatButton filterToggle = FlatButton.secondary("필터").withHeight(32);
-    private final FlatButton resetButton = FlatButton.ghost("필터 초기화").withHeight(32);
+    private final HintTextField searchField = new HintTextField("무엇을 찾으세요?", 30);
+    private final JLabel resultLine = Theme.label("", Theme.H1, Theme.TEXT);
+    private final SelectButton<TypeChoice> typeSelect;
+    private final SelectButton<Category> categorySelect;
+    private final SelectButton<PlaceGroup> placeSelect;
+    private final SelectButton<Period> periodSelect;
 
     private List<Post> lastResult = new ArrayList<>();
 
     public SearchScreen(Nav nav) {
         this.nav = nav;
         this.list = new PostSectionList(post -> nav.showPostDetail(post.id));
-        this.filters = new SearchFilterPanel(request, this::reload);
+
+        typeSelect = new SelectButton<>("구분", Arrays.asList(TypeChoice.values()),
+                t -> t.label, TypeChoice.ALL, t -> {
+                    request.type(t.type);
+                    reload();
+                });
+        categorySelect = new SelectButton<>("카테고리", Arrays.asList(Category.choices()),
+                c -> c.label, Category.ALL, c -> {
+                    request.category(c);
+                    reload();
+                });
+        placeSelect = new SelectButton<>("장소", Arrays.asList(PlaceGroup.choices()),
+                p -> p.label, PlaceGroup.ALL, p -> {
+                    request.location(p);
+                    reload();
+                });
+        periodSelect = new SelectButton<>("기간", Arrays.asList(Period.choices()),
+                p -> p.label, Period.ALL, p -> {
+                    request.period(p);
+                    reload();
+                });
 
         tabs = new ChipBar<>(Arrays.asList(Tab.values()), t -> t.label, Tab.ALL);
         tabs.onSelect(t -> render());
 
-        filters.setVisible(false);
-        filterToggle.addActionListener(e -> {
-            filters.setVisible(!filters.isVisible());
-            filterToggle.setText(filters.isVisible() ? "필터 접기" : "필터");
-            root.revalidate();
-        });
-        resetButton.addActionListener(e -> filters.reset());
-
         root.setBackground(Theme.BG);
-        root.setBorder(Theme.pad(18, 24, 18, 24));
+        root.setBorder(Theme.pad(18, 32, 16, 32));
         root.add(header(), BorderLayout.NORTH);
         root.add(list, BorderLayout.CENTER);
     }
 
+    // ------------------------------------------------------------------
+    // 위쪽 흰 검색 패널 + 결과 줄
+    // ------------------------------------------------------------------
+
     private JComponent header() {
-        JPanel titleRow = new JPanel(new BorderLayout());
-        titleRow.setOpaque(false);
+        JComponent panel = searchPanel();
+        JComponent resultRow = resultRow();
+        Theme.alignLeft(panel, resultRow);
 
-        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        left.setOpaque(false);
-        left.add(Theme.title("검색 결과"));
-        left.add(summary);
+        JPanel box = new JPanel();
+        box.setOpaque(false);
+        box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
+        box.add(panel);
+        box.add(Box.createVerticalStrut(16));
+        box.add(resultRow);
+        box.add(Box.createVerticalStrut(10));
+        return box;
+    }
 
-        searchField.withHeight(36);
-        FlatButton go = FlatButton.primary("검색").withHeight(36);
+    private JComponent searchPanel() {
+        searchField.withHeight(40);
+        FlatButton go = FlatButton.primary("검색").withHeight(40);
         go.addActionListener(e -> submitSearch());
         searchField.addActionListener(e -> submitSearch());
 
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        right.setOpaque(false);
-        right.add(searchField);
-        right.add(go);
-        right.add(resetButton);
-        right.add(filterToggle);
+        JPanel searchRow = new JPanel(new BorderLayout(10, 0));
+        searchRow.setOpaque(false);
+        searchRow.add(searchField, BorderLayout.CENTER);
+        searchRow.add(go, BorderLayout.EAST);
+        searchRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        searchRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
 
-        titleRow.add(left, BorderLayout.WEST);
-        titleRow.add(right, BorderLayout.EAST);
-        titleRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        FlatButton reset = FlatButton.ghost("초기화");
+        reset.addActionListener(e -> resetFilters());
 
-        JPanel tabRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        tabRow.setOpaque(false);
-        tabRow.add(tabs);
-        tabRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JPanel conditions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        conditions.setOpaque(false);
+        conditions.add(Theme.label("선택 조건", Theme.SMALL, Theme.TEXT_SUB));
+        conditions.add(typeSelect);
+        conditions.add(categorySelect);
+        conditions.add(placeSelect);
+        conditions.add(periodSelect);
+        conditions.add(reset);
+        conditions.add(Theme.label("카테고리·장소·기간은 선택사항", Theme.TINY, Theme.TEXT_FAINT));
+        conditions.setAlignmentX(Component.LEFT_ALIGNMENT);
+        conditions.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
 
-        JPanel box = new JPanel();
-        box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
-        box.setOpaque(false);
-        Theme.alignLeft(titleRow, filters, tabRow);
-        box.add(titleRow);
-        box.add(Box.createVerticalStrut(10));
-        box.add(filters);
-        box.add(Box.createVerticalStrut(8));
-        box.add(tabRow);
-        box.add(Box.createVerticalStrut(8));
-        return box;
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        Theme.asCard(panel, 16);
+        panel.add(searchRow);
+        panel.add(Box.createVerticalStrut(10));
+        panel.add(conditions);
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
+        return panel;
+    }
+
+    /** 검색 결과 건수와 오른쪽 탭. */
+    private JComponent resultRow() {
+        JPanel row = new JPanel(new BorderLayout());
+        row.setOpaque(false);
+        row.add(resultLine, BorderLayout.WEST);
+        row.add(tabs, BorderLayout.EAST);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        return row;
     }
 
     /** 메인 화면 검색칸에서 넘어온 검색어를 받는다. */
@@ -136,10 +200,23 @@ public final class SearchScreen implements Screen {
         searchField.setText(keyword == null ? "" : keyword);
     }
 
-    /** 이 화면의 검색칸으로 다시 검색한다. */
     private void submitSearch() {
         request.keyword(searchField.value());
         reload();
+    }
+
+    /** 선택한 조건을 한 번에 초기화한다(R-10). 검색어는 그대로 둔다. */
+    private void resetFilters() {
+        request.resetFilters();
+        syncSelects();
+        reload();
+    }
+
+    private void syncSelects() {
+        typeSelect.setValueQuietly(TypeChoice.of(request.type()));
+        categorySelect.setValueQuietly(request.category());
+        placeSelect.setValueQuietly(request.location());
+        periodSelect.setValueQuietly(request.period());
     }
 
     @Override
@@ -154,13 +231,12 @@ public final class SearchScreen implements Screen {
 
     @Override
     public void onShow() {
-        filters.syncFromRequest();
+        syncSelects();
         reload();
     }
 
     private void reload() {
         list.showLoading();
-        summary.setText("");
         PostSearchRequest query = request.copy();
         Async.run(
                 () -> Api.get().searchPosts(query),
@@ -189,32 +265,30 @@ public final class SearchScreen implements Screen {
         List<PostSectionList.Section> sections = new ArrayList<>();
         Tab tab = tabs.selected();
         if (tab == Tab.ALL || tab == Tab.FOUND) {
-            sections.add(new PostSectionList.Section("습득물", found, "습득물 결과가 없습니다."));
+            sections.add(new PostSectionList.Section("주웠어요", "습득물",
+                    "카드를 눌러 작성자에게 채팅으로 문의할 수 있어요",
+                    Theme.PRIMARY, found, "습득물 결과가 없습니다."));
         }
         if (tab == Tab.ALL || tab == Tab.LOST) {
-            sections.add(new PostSectionList.Section("분실물", lost, "분실물 결과가 없습니다."));
+            sections.add(new PostSectionList.Section("찾아요", "분실물",
+                    "주웠다면 작성자에게 채팅으로 연락할 수 있어요",
+                    Theme.LOST, lost, "분실물 결과가 없습니다."));
         }
         list.setSections(sections, emptyMessage());
-        summary.setText(describeQuery());
-    }
 
-    /** 검색어와 필터 상태를 한 줄로 알려 준다. */
-    private String describeQuery() {
-        StringBuilder sb = new StringBuilder();
-        if (request.keyword() != null) {
-            sb.append('\'').append(request.keyword()).append("' ");
-        }
-        sb.append(lastResult.size()).append("건");
-        int filterCount = request.activeFilterCount();
-        if (filterCount > 0) {
-            sb.append("  ·  필터 ").append(filterCount).append("개 적용");
-        }
-        return sb.toString();
+        // 시안처럼 탭에 결과 개수를 붙인다.
+        tabs.setLabel(Tab.ALL, "전체 " + lastResult.size());
+        tabs.setLabel(Tab.FOUND, "습득물 " + found.size());
+        tabs.setLabel(Tab.LOST, "분실물 " + lost.size());
+
+        String keyword = request.keyword();
+        String prefix = keyword == null ? "" : "'" + keyword + "' ";
+        resultLine.setText(prefix + "검색 결과 " + lastResult.size() + "건");
     }
 
     private String emptyMessage() {
         if (request.keyword() == null && request.hasNoFilter()) {
-            return "검색어를 입력하거나 필터를 선택해 보세요.";
+            return "검색어를 입력하거나 조건을 골라 보세요.";
         }
         return "검색 조건에 일치하는 게시글이 없습니다.";
     }

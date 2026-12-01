@@ -56,6 +56,16 @@ public final class ChipBar<T> extends JPanel {
         return selected;
     }
 
+    /** 칩 글자를 바꾼다(탭에 결과 개수를 붙일 때 쓴다). */
+    public void setLabel(T value, String text) {
+        Chip chip = chips.get(value);
+        if (chip != null) {
+            chip.setText(text);
+            chip.revalidate();
+            chip.repaint();
+        }
+    }
+
     /** 선택을 바꾼다. 리스너는 부르지 않는다(화면 초기화에 쓴다). */
     public void setSelectedQuietly(T value) {
         this.selected = value;
