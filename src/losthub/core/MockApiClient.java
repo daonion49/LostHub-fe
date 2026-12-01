@@ -50,7 +50,8 @@ public final class MockApiClient implements ApiClient {
     private final Map<Long, List<Message>> messages = new LinkedHashMap<>();
 
     private final AtomicLong nextUserId = new AtomicLong(10);
-    private final AtomicLong nextRoomId = new AtomicLong(100);
+    private final AtomicLong nextPostId = new AtomicLong(100);
+    private final AtomicLong nextRoomId = new AtomicLong(200);
     private final AtomicLong nextMessageId = new AtomicLong(1000);
 
     private final List<MockChatSocket> sockets = new ArrayList<>();
@@ -127,6 +128,135 @@ public final class MockApiClient implements ApiClient {
             }
         }
         throw new ApiException(404, "POST_NOT_FOUND", "삭제되었거나 존재하지 않는 게시글입니다.", null);
+    }
+
+    // ------------------------------------------------------------------
+    // F-02 게시글 쓰기
+    // ------------------------------------------------------------------
+
+    @Override
+    public synchronized Post createPost(Post draft, List<java.io.File> imageFiles)
+            throws ApiException {
+        requireSession();
+        if (draft.title == null || draft.title.isBlank()) {
+            throw new ApiException(400, "TITLE_REQUIRED", "물품명을 입력해 주세요.", null);
+        }
+        draft.id = nextPostId.getAndIncrement();
+        draft.authorId = Session.currentUserId();
+        draft.authorName = Session.currentUsername();
+        draft.createdAt = LocalDateTime.now();
+        draft.status = PostStatus.ACTIVE;
+        draft.deleted = false;
+        draft.imageUrls = mockUrls(draft.id, imageFiles == null ? 0 : imageFiles.size());
+        posts.add(draft);
+        sleep(200);
+        return draft;
+    }
+
+    @Override
+    public synchronized Post updatePost(long postId, Post draft, List<String> keptImageUrls,
+                                        List<java.io.File> newImages) throws ApiException {
+        requireSession();
+        Post saved = requireMine(postId);
+        if (saved.status == PostStatus.COMPLETED) {
+            throw new ApiException(400, "POST_COMPLETED", "완료된 게시글은 수정할 수 없습니다.", null);
+        }
+        saved.title = draft.title;
+        saved.category = draft.category;
+        saved.place = draft.place;
+        saved.placeDetail = draft.placeDetail;
+        saved.eventDate = draft.eventDate;
+        saved.features = draft.features;
+        saved.description = draft.description;
+
+        List<String> images = new ArrayList<>(keptImageUrls == null ? List.of() : keptImageUrls);
+        images.addAll(mockUrls(postId, newImages == null ? 0 : newImages.size()));
+        saved.imageUrls = images;
+        sleep(200);
+        return saved;
+    }
+
+    @Override
+    public synchronized void completePost(long postId) throws ApiException {
+        requireSession();
+        Post post = requireMine(postId);
+        if (post.status == PostStatus.COMPLETED) {
+            throw new ApiException(400, "ALREADY_COMPLETED", "이미 완료된 게시글입니다.", null);
+        }
+        post.status = PostStatus.COMPLETED;
+        markRooms(postId);
+        sleep(150);
+    }
+
+    @Override
+    public synchronized void deletePost(long postId) throws ApiException {
+        requireSession();
+        Post post = requireMine(postId);
+        post.deleted = true;        // 소프트 삭제 — 채팅은 읽기 전용으로 남는다
+        markRooms(postId);
+        sleep(150);
+    }
+
+    @Override
+    public synchronized List<Post> getMyPosts() throws ApiException {
+        requireSession();
+        long me = Session.currentUserId();
+        List<Post> mine = new ArrayList<>();
+        for (Post p : posts) {
+            if (p.authorId == me && !p.deleted) {
+                mine.add(p);
+            }
+        }
+        mine.sort(Comparator.comparing(
+                (Post p) -> p.createdAt == null ? LocalDateTime.MIN : p.createdAt).reversed());
+        sleep(150);
+        return mine;
+    }
+
+    @Override
+    public synchronized List<Post> getContactedPosts() throws ApiException {
+        requireSession();
+        List<Post> out = new ArrayList<>();
+        for (ChatRoomInfo room : rooms) {
+            Post p = findPost(room.postId);
+            if (p != null && !out.contains(p)) {
+                out.add(p);
+            }
+        }
+        sleep(150);
+        return out;
+    }
+
+    /** 작성자 본인의 글인지 확인한다(UC-02 E2). */
+    private Post requireMine(long postId) throws ApiException {
+        Post post = findPost(postId);
+        if (post == null || post.deleted) {
+            throw new ApiException(404, "POST_NOT_FOUND", "삭제되었거나 존재하지 않는 게시글입니다.", null);
+        }
+        if (post.authorId != Session.currentUserId()) {
+            throw new ApiException(403, "NOT_AUTHOR", "작성자만 할 수 있습니다.", null);
+        }
+        return post;
+    }
+
+    /** 완료·삭제된 글에 걸린 채팅방을 읽기 전용으로 바꾼다(R-20). */
+    private void markRooms(long postId) {
+        Post post = findPost(postId);
+        for (ChatRoomInfo room : rooms) {
+            if (room.postId == postId && post != null) {
+                room.postStatus = post.status;
+                room.postDeleted = post.deleted;
+            }
+        }
+    }
+
+    /** 올린 사진 수만큼 가짜 주소를 만든다. */
+    private static List<String> mockUrls(long postId, int count) {
+        List<String> urls = new ArrayList<>();
+        for (int i = 0; i < Math.min(3, count); i++) {
+            urls.add("mock://image/post" + postId + "-" + i);
+        }
+        return urls;
     }
 
     // ------------------------------------------------------------------

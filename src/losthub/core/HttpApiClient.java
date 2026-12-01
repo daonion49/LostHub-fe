@@ -114,6 +114,86 @@ public final class HttpApiClient implements ApiClient {
     }
 
     // ------------------------------------------------------------------
+    // F-02 게시글 쓰기
+    // ------------------------------------------------------------------
+
+    @Override
+    public Post createPost(Post draft, List<java.io.File> imageFiles) throws ApiException {
+        String raw = send(request(Endpoints.POSTS).POST(json(toBody(draft))).build());
+        Post saved = Post.fromJson(Json.asObject(Json.parse(raw)));
+        uploadImages(saved.id, imageFiles);
+        return saved;
+    }
+
+    @Override
+    public Post updatePost(long postId, Post draft, List<String> keptImageUrls,
+                           List<java.io.File> newImages) throws ApiException {
+        Map<String, Object> body = toBody(draft);
+        body.put("keptImageUrls", keptImageUrls == null ? new ArrayList<String>() : keptImageUrls);
+        String raw = send(request(Endpoints.post(postId))
+                .method("PUT", json(body)).build());
+        Post saved = Post.fromJson(Json.asObject(Json.parse(raw)));
+        uploadImages(postId, newImages);
+        return saved;
+    }
+
+    @Override
+    public void completePost(long postId) throws ApiException {
+        send(request(Endpoints.post(postId) + "/complete")
+                .POST(HttpRequest.BodyPublishers.noBody()).build());
+    }
+
+    @Override
+    public void deletePost(long postId) throws ApiException {
+        send(request(Endpoints.post(postId)).DELETE().build());
+    }
+
+    @Override
+    public List<Post> getMyPosts() throws ApiException {
+        return postList(Endpoints.POSTS + "/mine");
+    }
+
+    @Override
+    public List<Post> getContactedPosts() throws ApiException {
+        return postList(Endpoints.POSTS + "/contacted");
+    }
+
+    private List<Post> postList(String path) throws ApiException {
+        String raw = send(request(path).GET().build());
+        List<Post> posts = new ArrayList<>();
+        for (Object o : itemsOf(Json.parse(raw))) {
+            posts.add(Post.fromJson(Json.asObject(o)));
+        }
+        return posts;
+    }
+
+    /** 등록·수정 요청 본문(PostRequest). */
+    private static Map<String, Object> toBody(Post draft) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("type", draft.type == null ? null : draft.type.name());
+        body.put("itemName", draft.title);
+        body.put("title", draft.title);
+        body.put("category", draft.category == null ? null : draft.category.name());
+        body.put("place", draft.place);
+        body.put("placeDetail", draft.placeDetail);
+        body.put("eventDate", draft.eventDate == null ? null : draft.eventDate.toString());
+        body.put("features", draft.features);
+        body.put("description", draft.description);
+        return body;
+    }
+
+    /**
+     * 사진 업로드. 서버가 정한 업로드 방식(multipart)이 확정되면 여기만 채우면 된다.
+     * 지금은 보내지 않고, 사진 없이 글만 저장된다.
+     */
+    private void uploadImages(long postId, List<java.io.File> files) throws ApiException {
+        if (files == null || files.isEmpty()) {
+            return;
+        }
+        throw new ApiException("사진 업로드는 서버와 방식을 정한 뒤 연결합니다. (MERGE_NOTES.md 참고)");
+    }
+
+    // ------------------------------------------------------------------
     // F-04 채팅
     // ------------------------------------------------------------------
 

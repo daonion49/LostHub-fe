@@ -25,6 +25,9 @@ public final class App {
         applyLookAndFeel();
         Theme.install();
 
+        // 팀원(강다언) 화면도 같은 서버 모듈을 보도록 다리를 끼운다.
+        losthub.api.Api.use(new losthub.api.ApiBridge());
+
         System.out.println("[LostHub] 접속 대상: " + Api.get().describeTarget());
 
         SwingUtilities.invokeLater(() -> new AppFrame().setVisible(true));

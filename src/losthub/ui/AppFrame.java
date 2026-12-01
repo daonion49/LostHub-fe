@@ -19,7 +19,7 @@ import losthub.model.PostType;
 import losthub.ui.screen.ChatScreen;
 import losthub.ui.screen.LoginScreen;
 import losthub.ui.screen.MainScreen;
-import losthub.ui.screen.PlaceholderScreen;
+import losthub.ui.screen.PanelScreen;
 import losthub.ui.screen.PostDetailScreen;
 import losthub.ui.screen.SearchScreen;
 import losthub.ui.screen.SignUpScreen;
@@ -29,7 +29,7 @@ import losthub.ui.screen.SignUpScreen;
  *
  * <p>모든 서비스 화면은 로그인 후에만 열리고, 세션이 없으면 로그인 화면으로 돌린다(R-03).
  */
-public final class AppFrame extends JFrame implements Nav {
+public final class AppFrame extends JFrame implements Nav, Navigator {
 
     private static final long serialVersionUID = 1L;
 
@@ -72,8 +72,6 @@ public final class AppFrame extends JFrame implements Nav {
         register(MAIN, new MainScreen(this));
         register(SEARCH, new SearchScreen(this));
         register(CHAT, new ChatScreen(this));
-        register(MY_PAGE, PlaceholderScreen.myPage(this));
-        register(POST_FORM, PlaceholderScreen.postForm(this));
 
         showLogin();
     }
@@ -150,12 +148,7 @@ public final class AppFrame extends JFrame implements Nav {
             return;
         }
         // 상세 화면은 글마다 새로 만든다(이전 글 내용이 남지 않도록).
-        Screen previous = screens.remove(DETAIL);
-        if (previous != null) {
-            content.remove(previous.component());
-        }
-        register(DETAIL, new PostDetailScreen(this, postId));
-        show(DETAIL);
+        swap(DETAIL, new PostDetailScreen(this, postId));
     }
 
     @Override
@@ -176,24 +169,53 @@ public final class AppFrame extends JFrame implements Nav {
 
     @Override
     public void showMyPage() {
+        // 로그인한 뒤에 만들어야 목록을 불러올 수 있다(R-03).
         if (requireLogin()) {
-            show(MY_PAGE);
+            swap(MY_PAGE, PanelScreen.myPage(this));
         }
     }
 
     @Override
     public void showPostForm(PostType type) {
         if (requireLogin()) {
-            show(POST_FORM);
+            swap(POST_FORM, PanelScreen.postForm(this, type));
         }
     }
 
     @Override
     public void showPostEdit(losthub.model.Post post) {
-        // 수정도 등록 화면을 그대로 쓴다. 화면이 붙으면 post 를 넘겨 채워 주면 된다.
+        // 수정도 팀원의 등록 화면을 그대로 쓴다(fe2 PostFormPanel).
         if (requireLogin()) {
-            show(POST_FORM);
+            swap(POST_FORM, PanelScreen.postEdit(this, post));
         }
+    }
+
+    // --- fe2 Navigator 에만 있는 메서드 -------------------------------
+
+    @Override
+    public void goHome() {
+        showMain();
+    }
+
+    @Override
+    public void openChatForPost(long postId) {
+        if (!requireLogin()) {
+            return;
+        }
+        Async.run(
+                () -> Api.get().openChat(postId),
+                this::openChatRoom,
+                error -> handleApiError(this, error));
+    }
+
+    /** 같은 자리에 화면을 새로 끼운다(등록·수정·상세처럼 값이 바뀌는 화면). */
+    private void swap(String key, Screen screen) {
+        Screen previous = screens.remove(key);
+        if (previous != null) {
+            content.remove(previous.component());
+        }
+        register(key, screen);
+        show(key);
     }
 
     @Override
@@ -217,6 +239,7 @@ public final class AppFrame extends JFrame implements Nav {
     public void logout() {
         Api.get().logout();          // 서버 세션 무효화(목업에서는 소켓 정리)
         Session.clear();             // 클라이언트 세션 ID 삭제(UC-01 S2)
+        losthub.api.Session.clear();  // 팀원 화면이 보는 세션도 함께 비운다
         showLogin();
     }
 
@@ -224,6 +247,7 @@ public final class AppFrame extends JFrame implements Nav {
     public void handleApiError(Component owner, ApiException error) {
         if (error.isUnauthorized()) {
             Session.clear();
+            losthub.api.Session.clear();
             Dialogs.sessionExpired(owner == null ? this : owner);
             showLogin();
             return;

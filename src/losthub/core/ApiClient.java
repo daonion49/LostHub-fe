@@ -40,6 +40,27 @@ public interface ApiClient {
     /** 게시글 상세 조회(R-14). 삭제된 글은 서버가 거부한다(UC-04 E1). */
     Post getPost(long postId) throws ApiException;
 
+    // --- F-02 게시글 쓰기 (팀원 화면이 쓴다) ------------------------------
+
+    /** 게시글 등록(R-04·R-05). 사진은 {@code imageFiles} 로 함께 보낸다. */
+    Post createPost(Post draft, java.util.List<java.io.File> imageFiles) throws ApiException;
+
+    /** 게시글 수정. 작성자 본인과 수정 가능 상태는 서버가 다시 검사한다(UC-02 S1). */
+    Post updatePost(long postId, Post draft, java.util.List<String> keptImageUrls,
+                    java.util.List<java.io.File> newImages) throws ApiException;
+
+    /** 완료 처리(R-21·R-22). 되돌릴 수 없다. */
+    void completePost(long postId) throws ApiException;
+
+    /** 소프트 삭제(R-24). 기존 채팅은 읽기 전용으로 남는다. */
+    void deletePost(long postId) throws ApiException;
+
+    /** 내가 등록한 글(R-25). */
+    java.util.List<Post> getMyPosts() throws ApiException;
+
+    /** 내가 문의한 글(R-26). */
+    java.util.List<Post> getContactedPosts() throws ApiException;
+
     // --- F-04 채팅 ------------------------------------------------------
 
     /** 게시글 기준으로 채팅방을 연다. 기존 방이 있으면 그 방을 돌려준다(R-16). */
