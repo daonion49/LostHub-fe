@@ -1,4 +1,4 @@
-# 이미 컴파일된 결과를 실행한다.
+﻿# 이미 컴파일된 결과를 실행한다.
 #   .\run.ps1
 #   .\run.ps1 -Server https://example.up.railway.app
 param(
