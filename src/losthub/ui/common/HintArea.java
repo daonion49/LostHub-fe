@@ -30,8 +30,7 @@ public class HintArea extends JTextArea {
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g2.setColor(Theme.HINT);
             g2.setFont(getFont());
-            g2.drawString(hint, getInsets().left + (isFocusOwner() ? 4 : 0),
-                    getInsets().top + g2.getFontMetrics().getAscent());
+            g2.drawString(hint, getInsets().left, getInsets().top + g2.getFontMetrics().getAscent());
             g2.dispose();
         }
     }

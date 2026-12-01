@@ -21,6 +21,7 @@ public final class HintTextField extends JTextField {
         this.hint = hint;
         setFont(Theme.BODY);
         setForeground(Theme.TEXT);
+        setCaretColor(Theme.PRIMARY);   // 안내 문구와 색이 달라야 겹쳐도 읽힌다
         setBorder(Theme.pad(8, 11, 8, 11));
         setOpaque(false);
     }

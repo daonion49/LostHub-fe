@@ -29,7 +29,7 @@ public class HintField extends JTextField {
             g2.setColor(Theme.HINT);
             g2.setFont(getFont());
             int y = (getHeight() - g2.getFontMetrics().getHeight()) / 2 + g2.getFontMetrics().getAscent();
-            g2.drawString(hint, getInsets().left + (isFocusOwner() ? 4 : 0), y);
+            g2.drawString(hint, getInsets().left, y);
             g2.dispose();
         }
     }
