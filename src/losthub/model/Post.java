@@ -61,11 +61,11 @@ public class Post {
         p.authorName = Json.str(m, "authorUsername") != null
                 ? Json.str(m, "authorUsername")
                 : Json.str(m, "authorName");
-        p.type = PostType.from(Json.str(m, "type"));
+        p.type = PostType.from(text(m, "type", "postType"));
         p.title = Json.str(m, "title") != null ? Json.str(m, "title") : Json.str(m, "itemName");
-        String category = Json.str(m, "category");
+        String category = text(m, "category", "categoryName", "categoryCode", "categoryLabel");
         p.category = UNSPECIFIED.equals(category) ? null : Category.from(category);   // 서버는 빈 값을 "미지정"으로 저장한다.
-        String place = Json.str(m, "place") != null ? Json.str(m, "place") : Json.str(m, "location");
+        String place = text(m, "place", "location", "placeName", "locationName");
         p.place = UNSPECIFIED.equals(place) ? null : place;
         p.eventDate = Json.date(m, "eventDate");
         p.features = orEmpty(Json.str(m, "features"));
@@ -75,6 +75,34 @@ public class Post {
         p.imageUrls = Json.strings(m, "imageUrls");
         p.createdAt = Json.dateTime(m, "createdAt");
         return p;
+    }
+
+    /**
+     * 여러 이름 중 먼저 있는 값을 읽는다. 값이 객체면 그 안의 흔한 이름들을 한 번 더 본다.
+     *
+     * <p>서버가 {@code category} 를 어떤 이름으로 주는지는 구현에 따라 다르다
+     * ({@code category}, {@code categoryName}, 또는 {@code {"name": ...}}). 이름 하나만 보면
+     * 값을 놓치고, 그러면 카테고리로 거를 때 아무것도 안 나온다.
+     */
+    private static String text(Map<String, Object> m, String... keys) {
+        for (String key : keys) {
+            Object raw = m.get(key);
+            if (raw instanceof Map) {
+                Map<String, Object> inner = Json.asObject(raw);
+                for (String innerKey : new String[] {"name", "code", "value", "label", "title"}) {
+                    String v = Json.str(inner, innerKey);
+                    if (v != null) {
+                        return v;
+                    }
+                }
+                continue;
+            }
+            String v = Json.str(m, key);
+            if (v != null) {
+                return v;
+            }
+        }
+        return null;
     }
 
     private static String orEmpty(String v) {

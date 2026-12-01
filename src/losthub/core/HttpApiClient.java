@@ -30,6 +30,9 @@ import losthub.model.PostSearchRequest;
  */
 public final class HttpApiClient implements ApiClient {
 
+    /** -Dlosthub.debug=true 로 켜면 서버가 준 원문을 콘솔에 찍는다. 문제를 볼 때만 쓴다. */
+    private static final boolean DEBUG = "true".equalsIgnoreCase(System.getProperty("losthub.debug"));
+
     private static final String JSON_TYPE = "application/json; charset=utf-8";
     private static final Duration TIMEOUT = Duration.ofSeconds(15);
 
@@ -431,6 +434,12 @@ public final class HttpApiClient implements ApiClient {
         HttpRequest withType = request;
         try {
             HttpResponse<String> res = http.send(withType, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (DEBUG) {
+                String body = res.body() == null ? "" : res.body();
+                System.out.println("[LostHub] " + request.method() + " " + request.uri()
+                        + " → " + res.statusCode() + " "
+                        + (body.length() > 1200 ? body.substring(0, 1200) + "…(생략)" : body));
+            }
             if (res.statusCode() / 100 == 2) {
                 return res.body();
             }
