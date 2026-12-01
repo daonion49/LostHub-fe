@@ -35,6 +35,9 @@ java -cp out losthub.dev.PostSelfTest
 
 ## 합치면서 고친 것
 
+- **장소 목록을 보고서 11종으로 통일**했습니다. 등록 화면이 쓰던 15종 목록을 없애고
+  검색 필터와 같은 목록을 쓰게 했습니다
+
 - `core/ApiClient` 에 팀원 화면이 쓰는 작업 6개를 추가하고 목업·HTTP 양쪽에 구현했습니다
   (`createPost`, `updatePost`, `completePost`, `deletePost`, `getMyPosts`, `getContactedPosts`)
 - MY 페이지는 **로그인한 뒤에** 만들도록 바꿨습니다. 전에는 시작하자마자 만들어져 조회가 거부됐습니다
@@ -55,10 +58,10 @@ java -cp out losthub.dev.PostSelfTest
 
 ## 아직 남은 일
 
-1. **장소 목록이 두 벌입니다.** 등록 화면은 `model/Places`(15종), 검색 필터는 `model/PlaceGroup`(보고서 11종)을
-   씁니다. 목록이 다르면 **등록한 장소를 필터로 찾지 못합니다.** 둘이 정해서 한쪽만 남겨야 합니다.
-   - 11종으로 → `Places.ALL` 을 `PlaceGroup` 라벨로 교체
-   - 15종으로 → `PlaceGroup` 상수를 `Places` 목록으로 교체 (보고서 11쪽도 함께 고쳐야 함)
+1. ~~장소 목록이 두 벌~~ → **정했습니다(2026-12-01, 보고서 11쪽의 11종).**
+   `Places.ALL` 이 `PlaceGroup` 의 라벨을 그대로 가져가도록 바꿔서, 이제 목록은
+   `model/PlaceGroup` **한 곳에서만** 관리합니다. 등록 화면 드롭다운과 검색 필터가 같은 값을 씁니다.
+   목록을 바꾸려면 `PlaceGroup` 만 고치면 됩니다.
 2. **사진 업로드**는 실제 서버 연결이 비어 있습니다. `HttpApiClient.uploadImages()` 에 자리만 있고,
    방식(multipart 등)을 백엔드와 정해야 합니다. 목업에서는 가짜 주소를 만들어 둡니다.
 3. **백엔드에 요청할 것** — 게시글 응답에 `createdAt` 과 `deleted`(또는 `deletedAt`),
