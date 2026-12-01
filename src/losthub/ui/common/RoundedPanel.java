@@ -9,6 +9,8 @@ import java.awt.RenderingHints;
 import java.awt.BasicStroke;
 import java.awt.geom.RoundRectangle2D;
 
+import losthub.ui.comp.ShadowBorder;
+
 /** 둥근 모서리 상자. 배경색·테두리색·모서리 크기를 정할 수 있음. */
 public class RoundedPanel extends JPanel {
 
@@ -17,6 +19,7 @@ public class RoundedPanel extends JPanel {
     private int arc;
     private float borderWidth = 1f;
     private boolean dashed;
+    private int shadow;
 
     public RoundedPanel(LayoutManager lm, Color fill, Color border, int arc) {
         super(lm);
@@ -36,12 +39,20 @@ public class RoundedPanel extends JPanel {
 
     public RoundedPanel arc(int a) { this.arc = a; return this; }
 
+    /** 시안처럼 뒤에 부드러운 그림자를 깐다. 그만큼 상자를 안쪽으로 들인다. */
+    public RoundedPanel shadow() { this.shadow = 4; return this; }
+
     @Override
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        int w = getWidth();
-        int h = getHeight();
+        int sp = shadow;
+        int w = getWidth() - sp * 2;
+        int h = getHeight() - sp * 2;
+        if (sp > 0) {
+            ShadowBorder.paintShadow(g2, sp, sp + 1, w, h, arc * 2, sp);
+            g2.translate(sp, sp);
+        }
         if (fill != null) {
             g2.setColor(fill);
             g2.fill(new RoundRectangle2D.Float(0, 0, w, h, arc * 2f, arc * 2f));

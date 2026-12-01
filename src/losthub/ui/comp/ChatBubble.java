@@ -1,14 +1,16 @@
 package losthub.ui.comp;
 
-import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.time.format.DateTimeFormatter;
 
+import javax.swing.Box;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 
@@ -17,30 +19,48 @@ import losthub.ui.Theme;
 
 /**
  * 채팅 메시지 한 개. 내가 보낸 메시지는 오른쪽, 상대 메시지는 왼쪽에 둔다.
+ *
+ * <p>보낸 시각은 시안처럼 말풍선 <b>옆</b>에 둔다 — 내 메시지는 왼쪽,
+ * 상대 메시지는 오른쪽. 말풍선 아래쪽에 맞춰 붙인다.
  */
 public final class ChatBubble extends JPanel {
 
     private static final long serialVersionUID = 1L;
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("a h:mm", java.util.Locale.KOREAN);
+    private static final DateTimeFormatter TIME =
+            DateTimeFormatter.ofPattern("a h:mm", java.util.Locale.KOREAN);
     private static final int MAX_WIDTH = 420;
+    /** 말풍선과 시각 사이 간격. */
+    private static final int GAP = 7;
 
     public ChatBubble(Message message, long myUserId) {
-        super(new FlowLayout(message.isMine(myUserId) ? FlowLayout.RIGHT : FlowLayout.LEFT, 0, 0));
+        super(new GridBagLayout());
         setOpaque(false);
         boolean mine = message.isMine(myUserId);
 
-        Bubble bubble = new Bubble(message.content, mine);
-        JPanel column = new JPanel(new BorderLayout(0, 3));
-        column.setOpaque(false);
-        column.add(bubble, BorderLayout.CENTER);
+        GridBagConstraints gc = new GridBagConstraints();
+        gc.gridy = 0;
 
-        String meta = message.sentAt == null ? "" : message.sentAt.format(TIME);
-        JPanel metaRow = new JPanel(new FlowLayout(mine ? FlowLayout.RIGHT : FlowLayout.LEFT, 0, 0));
-        metaRow.setOpaque(false);
-        metaRow.add(Theme.label(meta, Theme.TINY, Theme.TEXT_FAINT));
-        column.add(metaRow, BorderLayout.SOUTH);
+        // 빈 자리: 내 메시지는 왼쪽, 상대 메시지는 오른쪽을 밀어 준다
+        gc.gridx = mine ? 0 : 2;
+        gc.weightx = 1;
+        gc.fill = GridBagConstraints.HORIZONTAL;
+        add(Box.createHorizontalGlue(), gc);
 
-        add(column);
+        // 시각 — 말풍선 바로 옆, 아래쪽에 맞춰서
+        gc.gridx = 1;
+        gc.weightx = 0;
+        gc.fill = GridBagConstraints.NONE;
+        gc.anchor = GridBagConstraints.SOUTH;
+        gc.insets = new Insets(0, mine ? 0 : GAP, 2, mine ? GAP : 0);
+        String time = message.sentAt == null ? "" : message.sentAt.format(TIME);
+        add(Theme.label(time, Theme.TINY, Theme.TEXT_FAINT), gc);
+
+        // 말풍선
+        gc.gridx = mine ? 2 : 0;
+        gc.anchor = GridBagConstraints.NORTH;
+        gc.insets = new Insets(0, 0, 0, 0);
+        add(new Bubble(message.content, mine), gc);
+
         setAlignmentX(LEFT_ALIGNMENT);
     }
 

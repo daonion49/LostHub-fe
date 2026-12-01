@@ -131,6 +131,7 @@ public class MyPagePanel extends JPanel {
 
     private JComponent buildProfile() {
         RoundedPanel card = new RoundedPanel(new BorderLayout(20, 0), Theme.WHITE, Theme.SAND, 16);
+        card.shadow();
         card.setBorder(BorderFactory.createEmptyBorder(21, 25, 21, 25));
         card.setPreferredSize(new Dimension(10, 102));
         card.setMaximumSize(new Dimension(Short.MAX_VALUE, 102));

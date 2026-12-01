@@ -99,6 +99,7 @@ public class PostFormPanel extends JPanel {
                 return new Dimension(760, super.getPreferredSize().height);
             }
         };
+        card.shadow();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(33, 37, 33, 37));
 

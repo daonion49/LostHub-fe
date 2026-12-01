@@ -1,6 +1,7 @@
 package losthub.ui.common;
 
 import losthub.model.Post;
+import losthub.ui.comp.ShadowBorder;
 
 import javax.swing.JComponent;
 import java.awt.AlphaComposite;
@@ -25,6 +26,8 @@ import java.util.function.Consumer;
 public class PostCard extends JComponent {
 
     private static final DateTimeFormatter MD = DateTimeFormatter.ofPattern("M/d");
+    /** 카드를 안쪽으로 들이고 그만큼 그림자를 그릴 자리로 쓴다(담당 1 PostCard 와 같은 값). */
+    private static final int SP = 4;
 
     private final Post post;
     private final ImageBox photo = new ImageBox(16, true, 44);
@@ -63,12 +66,12 @@ public class PostCard extends JComponent {
 
     @Override
     public void doLayout() {
-        int w = getWidth();
-        photo.setBounds(1, 1, w - 2, 150);
+        int w = getWidth() - SP * 2;
+        photo.setBounds(SP + 1, SP + 1, w - 2, 150);
         Dimension t = typeBadge.getPreferredSize();
-        typeBadge.setBounds(16, 151 + 14, t.width, 24);
+        typeBadge.setBounds(SP + 16, SP + 151 + 14, t.width, 24);
         Dimension s = statusBadge.getPreferredSize();
-        statusBadge.setBounds(16 + t.width + 6, 151 + 14, s.width, 24);
+        statusBadge.setBounds(SP + 16 + t.width + 6, SP + 151 + 14, s.width, 24);
     }
 
     @Override
@@ -86,8 +89,10 @@ public class PostCard extends JComponent {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        int w = getWidth();
-        int h = getHeight();
+        int w = getWidth() - SP * 2;
+        int h = getHeight() - SP * 2;
+        ShadowBorder.paintShadow(g2, SP, SP + 1, w, h, 32, SP);
+        g2.translate(SP, SP);
         g2.setColor(Theme.WHITE);
         g2.fill(new RoundRectangle2D.Float(0, 0, w, h, 32, 32));
         // 글자 (사진·배지는 자식 컴포넌트가 그림)
@@ -113,7 +118,8 @@ public class PostCard extends JComponent {
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setColor(Theme.SAND);
         g2.setStroke(new BasicStroke(1f));
-        g2.draw(new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 1, getHeight() - 1, 32, 32));
+        g2.draw(new RoundRectangle2D.Float(SP + 0.5f, SP + 0.5f,
+                getWidth() - SP * 2 - 1, getHeight() - SP * 2 - 1, 32, 32));
         g2.dispose();
     }
 

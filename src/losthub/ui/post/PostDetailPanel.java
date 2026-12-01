@@ -242,6 +242,7 @@ public class PostDetailPanel extends JPanel {
 
         // 정보 카드
         RoundedPanel info = new RoundedPanel(null, Theme.WHITE, Theme.SAND, 14);
+        info.shadow();
         info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
         info.setBorder(BorderFactory.createEmptyBorder(19, 21, 19, 21));
         addInfoRow(info, "카테고리", p.category == null ? "미지정" : p.category.label, true);
