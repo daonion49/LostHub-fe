@@ -9,6 +9,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -70,6 +71,11 @@ public final class MainScreen implements Screen {
 
     private final PostSearchRequest request = PostSearchRequest.empty();
 
+    /** 서버에서 받아 둔 진행 중 글 전체. 칩을 고르면 여기서 바로 걸러 낸다. */
+    private List<Post> loaded = new ArrayList<>();
+    /** 늦게 도착한 응답이 새 목록을 덮어쓰지 않게 세는 번호. */
+    private int loadSeq;
+
     public MainScreen(Nav nav) {
         this.nav = nav;
         this.list = new PostCardList(post -> nav.showPostDetail(post.id), true);
@@ -77,7 +83,7 @@ public final class MainScreen implements Screen {
         categoryChips = new ChipBar<>(Arrays.asList(Category.choices()), c -> c.label, Category.ALL);
         categoryChips.onSelect(c -> {
             request.category(c);
-            reload();
+            render();           // 서버를 기다리지 않고 바로 보여 준다
         });
 
         // 보고서 UC-03 A2·28쪽: 구분의 기본값은 '전체'다. 라벨은 Figma 문구를 쓴다.
@@ -86,7 +92,7 @@ public final class MainScreen implements Screen {
                 t -> t.label, TypeChoice.ALL);
         typeChips.onSelect(t -> {
             request.type(t.type);
-            reload();
+            render();           // 서버를 기다리지 않고 바로 보여 준다
         });
 
         // 히어로(검색창)와 목록을 한 장의 페이지로 묶어 통째로 스크롤한다.
@@ -170,6 +176,8 @@ public final class MainScreen implements Screen {
 
     /** 히어로 가운데의 둥근 검색창 + 노란 검색 버튼. */
     private JComponent searchBar() {
+        // 흰 통이 이미 검색창 모양이므로 입력칸은 테두리 없이 글자만 그린다
+        search.plain();
         search.setBorder(Theme.pad(10, 20, 10, 10));
 
         FlatButton go = FlatButton.primary("검색").withHeight(38);
@@ -266,24 +274,54 @@ public final class MainScreen implements Screen {
         javax.swing.SwingUtilities.invokeLater(() -> pageScroll.getVerticalScrollBar().setValue(0));
     }
 
-    /** 현재 칩 선택에 맞춰 목록을 다시 불러온다. */
+    /**
+     * 서버에서 진행 중 글 전체를 다시 받아 둔다. 화면에 들어올 때만 부른다.
+     * 칩 선택은 {@link #render()} 가 받아 둔 목록에서 바로 걸러 내므로 기다릴 일이 없다.
+     */
     private void reload() {
-        list.showLoading();
-        countLabel.setText("");
-        PostSearchRequest query = request.copy();
+        if (loaded.isEmpty()) {
+            list.showLoading();
+            countLabel.setText("");
+        }
+        int seq = ++loadSeq;
         Async.run(
-                () -> Api.get().searchPosts(query),
+                () -> Api.get().searchPosts(PostSearchRequest.empty()),
                 posts -> {
-                    List<Post> visible = posts.stream()
+                    if (seq != loadSeq) {
+                        return;         // 그 사이 새로 불러왔다면 지난 응답은 버린다
+                    }
+                    loaded = posts.stream()
                             .filter(p -> !p.deleted)
                             .collect(Collectors.toList());
-                    list.setPosts(visible, emptyMessage());
-                    countLabel.setText(visible.isEmpty() ? "" : visible.size() + "건");
+                    render();
                 },
                 error -> {
+                    if (seq != loadSeq) {
+                        return;
+                    }
+                    loaded = new ArrayList<>();
                     list.showError(error.getMessage());
                     nav.handleApiError(root, error);
                 });
+    }
+
+    /** 받아 둔 목록에서 지금 고른 칩에 맞는 글만 그린다(서버에 묻지 않는다). */
+    private void render() {
+        List<Post> visible = loaded.stream()
+                .filter(this::matchesChips)
+                .collect(Collectors.toList());
+        list.setPosts(visible, emptyMessage());
+        countLabel.setText(visible.isEmpty() ? "" : visible.size() + "건");
+    }
+
+    /** 칩으로 고른 구분·카테고리에 맞는 글인가. */
+    private boolean matchesChips(Post post) {
+        PostType type = request.type();
+        if (type != null && post.type != type) {
+            return false;
+        }
+        Category category = request.category();
+        return category == null || category.isAll() || post.category == category;
     }
 
     private String emptyMessage() {

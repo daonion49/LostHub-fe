@@ -13,6 +13,8 @@ public final class HintTextField extends JTextField {
     private static final long serialVersionUID = 1L;
 
     private String hint;
+    /** 바탕과 테두리를 그리지 않는다(이미 흰 통 안에 있는 메인 검색창용). */
+    private boolean plain;
 
     public HintTextField(String hint, int columns) {
         super(columns);
@@ -32,6 +34,14 @@ public final class HintTextField extends JTextField {
         return this;
     }
 
+    /** 바탕·테두리 없이 글자만 그린다. 바깥에 이미 흰 통이 있을 때 쓴다. */
+    public HintTextField plain() {
+        this.plain = true;
+        setOpaque(false);
+        repaint();
+        return this;
+    }
+
     /** 안내 문구를 바꾼다(읽기 전용 채팅처럼 상황에 따라 달라질 때). */
     public void setHint(String hint) {
         this.hint = hint;
@@ -46,7 +56,9 @@ public final class HintTextField extends JTextField {
 
     @Override
     protected void paintComponent(Graphics g) {
-        Fields.paintBackground(g, this);
+        if (!plain) {
+            Fields.paintBackground(g, this);
+        }
         super.paintComponent(g);
         Fields.paintHint(g, this, hint, getText().isEmpty());
     }
