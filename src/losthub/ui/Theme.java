@@ -149,9 +149,14 @@ public final class Theme {
 
     /** 흰 배경 + 카드 테두리를 입힌다. */
     public static <T extends JComponent> T asCard(T c, int pad) {
-        c.setOpaque(true);
+        return asCard(c, pad, 16);
+    }
+
+    /** 모서리 반지름까지 정하는 카드. */
+    public static <T extends JComponent> T asCard(T c, int pad, int radius) {
+        c.setOpaque(false);        // 그림자 자리에 부모 배경이 비쳐야 한다
         c.setBackground(SURFACE);
-        c.setBorder(cardBorder(pad));
+        c.setBorder(new losthub.ui.comp.ShadowBorder(pad, radius, SURFACE));
         return c;
     }
 

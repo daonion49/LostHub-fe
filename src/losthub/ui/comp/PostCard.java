@@ -44,6 +44,8 @@ public final class PostCard extends JComponent {
             java.time.format.DateTimeFormatter.ofPattern("M/d");
     private static final int PAD = 16;
     private static final int RADIUS = 16;
+    /** 카드를 안쪽으로 들이고 그만큼 그림자를 그릴 자리로 쓴다. */
+    private static final int SHADOW = 4;
 
     private final Post post;
     private final boolean dim;
@@ -99,8 +101,13 @@ public final class PostCard extends JComponent {
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                 RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-        int w = getWidth();
-        int h = getHeight();
+        int w = getWidth() - SHADOW * 2;
+        int h = getHeight() - SHADOW * 2;
+
+        // 카드 뒤 그림자 → 원점을 카드 왼쪽 위로 옮긴다
+        ShadowBorder.paintShadow(g2, SHADOW, SHADOW + 1, w, h, RADIUS * 2, SHADOW);
+        g2.translate(SHADOW, SHADOW);
+
         RoundRectangle2D card = new RoundRectangle2D.Float(0, 0, w - 1, h - 1, RADIUS, RADIUS);
 
         // 카드 바탕
@@ -109,7 +116,7 @@ public final class PostCard extends JComponent {
 
         paintPhoto(g2, w);
         int y = PHOTO_H + PAD;
-        y = paintBadges(g2, y);
+        y = paintBadges(g2, w, y);
         paintTexts(g2, w, y);
 
         // 테두리 (마우스를 올리면 녹색으로)
@@ -146,7 +153,7 @@ public final class PostCard extends JComponent {
     }
 
     /** 배지 줄. 다음 줄이 시작될 y 를 돌려준다. */
-    private int paintBadges(Graphics2D g2, int top) {
+    private int paintBadges(Graphics2D g2, int w, int top) {
         List<Pill> pills = new ArrayList<>();
         PostType type = post.type;
         pills.add(new Pill(type.label,
@@ -167,7 +174,7 @@ public final class PostCard extends JComponent {
         int x = PAD;
         for (Pill pill : pills) {
             int width = fm.stringWidth(pill.text) + 20;
-            if (x + width > getWidth() - PAD) {
+            if (x + width > w - PAD) {
                 break;      // 칸을 넘으면 그리지 않는다
             }
             g2.setColor(dim ? fade(pill.fill) : pill.fill);
