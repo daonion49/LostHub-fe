@@ -3,6 +3,8 @@ out/
 bin/
 *.class
 sources.txt
+LostHub.jar
+*.jar
 
 # IDE
 .idea/
