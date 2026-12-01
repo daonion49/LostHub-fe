@@ -27,7 +27,14 @@ javac -encoding UTF-8 -d $out "@$sources"
 Remove-Item $sources
 
 if (Test-Path $jar) { Remove-Item -Force $jar }
-jar --create --file $jar --main-class losthub.App -C $out .
+
+# 어느 빌드인지 창 제목에 뜨도록 만든 시각을 jar 에 찍어 둔다.
+$stamp = Get-Date -Format "yyyy-MM-dd HH:mm"
+$manifest = Join-Path $root "manifest.txt"
+[System.IO.File]::WriteAllLines($manifest, @("Build-Time: $stamp", ""))
+
+jar --create --file $jar --manifest=$manifest --main-class losthub.App -C $out .
+Remove-Item $manifest
 Write-Host "jar 생성 완료: $jar"
 Write-Host "실행: java -jar LostHub.jar"
 

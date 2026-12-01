@@ -282,6 +282,7 @@ public final class MainScreen implements Screen {
      */
     private void reload() {
         loading = true;
+        long started = System.currentTimeMillis();
         if (loaded.isEmpty()) {
             list.showLoading();
             countLabel.setText("");
@@ -297,6 +298,8 @@ public final class MainScreen implements Screen {
                             .filter(p -> !p.deleted)
                             .collect(Collectors.toList());
                     loading = false;
+                    System.out.println("[LostHub] 목록 조회 완료: " + loaded.size() + "건, "
+                            + (System.currentTimeMillis() - started) + "ms");
                     render();
                 },
                 error -> {
@@ -320,6 +323,9 @@ public final class MainScreen implements Screen {
         List<Post> visible = loaded.stream()
                 .filter(this::matchesChips)
                 .collect(Collectors.toList());
+        System.out.println("[LostHub] 칩 선택 → 카테고리 " + request.category()
+                + ", 구분 " + request.type() + " : 받아 둔 " + loaded.size() + "건 중 "
+                + visible.size() + "건 표시");
         list.setPosts(visible, emptyMessage());
         countLabel.setText(visible.isEmpty() ? "" : visible.size() + "건");
     }
