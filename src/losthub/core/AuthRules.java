@@ -15,8 +15,8 @@ public final class AuthRules {
     public static final int PW_MIN = 8;
     public static final int PW_MAX = 20;
 
-    public static final String ID_HINT = "아이디는 영문·숫자·밑줄 4~20자입니다.";
-    public static final String PW_HINT = "비밀번호는 공백 없는 8~20자입니다.";
+    public static final String ID_HINT = "4~20자, 영문·숫자·밑줄 (대소문자 구분 없음)";
+    public static final String PW_HINT = "8~20자, 공백 없이 입력해 주세요";
 
     private AuthRules() {
     }
@@ -46,17 +46,6 @@ public final class AuthRules {
         }
         if (raw.matches(".*\\s.*")) {
             return "비밀번호에는 공백을 쓸 수 없습니다.";
-        }
-        return null;
-    }
-
-    /** 비밀번호 확인 입력이 다를 때의 메시지. 같으면 null. */
-    public static String checkPasswordConfirm(String password, String confirm) {
-        if (confirm == null || confirm.isEmpty()) {
-            return "비밀번호 확인을 입력해 주세요.";
-        }
-        if (!confirm.equals(password)) {
-            return "비밀번호가 서로 다릅니다.";
         }
         return null;
     }
