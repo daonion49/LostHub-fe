@@ -1,6 +1,7 @@
 package losthub.ui.comp;
 
 import java.awt.BorderLayout;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.util.List;
 import java.util.function.Consumer;
@@ -8,6 +9,7 @@ import java.util.function.Consumer;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JViewport;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
@@ -85,11 +87,33 @@ public final class PostCardList extends JPanel {
         for (Post p : posts) {
             items.add(new PostCard(p, onCardClick));
         }
-        items.revalidate();
-        items.repaint();
+        refresh();
         if (scroll != null) {
             SwingUtilities.invokeLater(() -> scroll.getVerticalScrollBar().setValue(0));
         }
+    }
+
+    /**
+     * 내용을 갈아 끼운 뒤 다시 재고 다시 그린다.
+     *
+     * <p>{@code items} 만 다시 그리면 목록이 줄어들 때 그 아래 남은 옛 카드가 지워지지 않아,
+     * 다른 곳을 한 번 눌러야 화면이 바뀌는 것처럼 보인다. 그래서 목록 전체와
+     * 스크롤 안쪽(뷰포트)까지 함께 다시 그린다.
+     */
+    private void refresh() {
+        items.revalidate();
+        revalidate();
+        repaint();
+        Container viewport = SwingUtilities.getAncestorOfClass(JViewport.class, this);
+        if (viewport != null) {
+            viewport.revalidate();
+            viewport.repaint();
+        }
+        // 한 번 더: 줄바꿈 배치는 칸 너비가 정해진 뒤에야 높이를 제대로 잰다.
+        SwingUtilities.invokeLater(() -> {
+            items.revalidate();
+            repaint();
+        });
     }
 
     private void replaceWithNotice(String message, java.awt.Color color) {
@@ -100,7 +124,6 @@ public final class PostCardList extends JPanel {
         notice.setBorder(Theme.pad(48, 12, 48, 12));
         notice.setPreferredSize(new Dimension(640, 140));
         items.add(notice);
-        items.revalidate();
-        items.repaint();
+        refresh();
     }
 }
