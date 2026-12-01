@@ -11,7 +11,6 @@ import java.awt.event.MouseEvent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-import losthub.core.Api;
 import losthub.core.Session;
 import losthub.ui.comp.FlatButton;
 
@@ -88,7 +87,6 @@ final class TopBar extends JPanel {
     void refresh(String title) {
         screenTitle.setText(title == null ? "" : title);
         String name = Session.currentUsername();
-        String target = Api.isMockMode() ? "  ·  목업 모드" : "";
-        who.setText(name == null ? "" : name + " 님" + target);
+        who.setText(name == null ? "" : name + " 님");
     }
 }

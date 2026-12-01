@@ -29,7 +29,6 @@ public class Post {
     public String title;
     public Category category;          // null = 미지정
     public String place;               // null = 미지정
-    public String placeDetail;         // null = 미입력 (fe1 추가)
     public LocalDate eventDate;        // 분실·습득한 날짜. null = 미입력
     public String features = "";       // 특징 (선택)
     public String description = "";    // 상세 설명 (선택)
@@ -64,7 +63,6 @@ public class Post {
         p.title = Json.str(m, "title") != null ? Json.str(m, "title") : Json.str(m, "itemName");
         p.category = Category.from(Json.str(m, "category"));
         p.place = Json.str(m, "place") != null ? Json.str(m, "place") : Json.str(m, "location");
-        p.placeDetail = Json.str(m, "placeDetail");
         p.eventDate = Json.date(m, "eventDate");
         p.features = orEmpty(Json.str(m, "features"));
         p.description = orEmpty(Json.str(m, "description"));

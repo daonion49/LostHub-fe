@@ -28,7 +28,9 @@ import losthub.ui.Theme;
 public final class ChatRoomRow extends JPanel {
 
     private static final long serialVersionUID = 1L;
-    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("MM/dd HH:mm");
+    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("M/d");
+    private static final DateTimeFormatter TODAY =
+            DateTimeFormatter.ofPattern("a h:mm", java.util.Locale.KOREAN);
 
     private final ChatRoomInfo room;
     private boolean selected;
@@ -74,6 +76,22 @@ public final class ChatRoomRow extends JPanel {
         addMouseTo(this, click);
     }
 
+    /** 시안의 시각 표기 — 오늘은 '오후 2:31', 어제는 '어제', 그 전은 '11/24'. */
+    private static String when(java.time.LocalDateTime at) {
+        if (at == null) {
+            return "";
+        }
+        java.time.LocalDate day = at.toLocalDate();
+        java.time.LocalDate today = java.time.LocalDate.now();
+        if (day.equals(today)) {
+            return at.format(TODAY);
+        }
+        if (day.equals(today.minusDays(1))) {
+            return "어제";
+        }
+        return at.format(WHEN);
+    }
+
     /** 왼쪽 동그란 아바타. */
     private static JPanel avatarBox(ChatRoomInfo room) {
         JPanel box = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 4));
@@ -98,7 +116,7 @@ public final class ChatRoomRow extends JPanel {
     /** 상대 아이디 · 게시글 제목 · 마지막 메시지를 세로로 쌓는다. */
     private static JPanel texts(ChatRoomInfo room) {
         JPanel top = header(room);
-        JLabel title = Theme.label(room.postTitle, Theme.SMALL, Theme.TEXT_SUB);
+        JLabel title = Theme.label(room.postTitle, Theme.SMALL, Theme.PRIMARY);
         JLabel preview = Theme.label(preview(room), Theme.SMALL, Theme.TEXT_FAINT);
 
         JPanel box = new JPanel();

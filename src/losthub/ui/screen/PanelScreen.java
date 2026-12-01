@@ -9,6 +9,7 @@ import losthub.ui.Nav;
 import losthub.ui.Navigator;
 import losthub.ui.Screen;
 import losthub.ui.my.MyPagePanel;
+import losthub.ui.post.PostDetailPanel;
 import losthub.ui.post.PostFormPanel;
 
 /**
@@ -30,6 +31,11 @@ public final class PanelScreen implements Screen {
     /** MY 페이지(Figma 8번 / UC-06). */
     public static PanelScreen myPage(Nav nav) {
         return new PanelScreen(new MyPagePanel((Navigator) nav), "MY 페이지");
+    }
+
+    /** 게시글 상세(Figma 4·9·11번 / UC-04). 작성자면 수정·완료·삭제 버튼이 함께 나온다. */
+    public static PanelScreen postDetail(Nav nav, long postId) {
+        return new PanelScreen(new PostDetailPanel((Navigator) nav, postId), "게시글");
     }
 
     /** 게시글 등록(Figma 5·6번 / UC-02). */

@@ -205,9 +205,6 @@ public final class PostCard extends JComponent {
     private static String placeAndDate(Post post) {
         StringBuilder sb = new StringBuilder();
         sb.append(post.place == null || post.place.isBlank() ? "미지정" : post.place);
-        if (post.placeDetail != null && !post.placeDetail.isBlank()) {
-            sb.append(' ').append(post.placeDetail);
-        }
         sb.append("  ·  ");
         sb.append(post.eventDate == null ? "날짜 미입력" : post.eventDate.format(CARD_DATE));
         return sb.toString();

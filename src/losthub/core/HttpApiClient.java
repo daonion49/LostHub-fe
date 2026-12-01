@@ -175,7 +175,6 @@ public final class HttpApiClient implements ApiClient {
         body.put("title", draft.title);
         body.put("category", draft.category == null ? null : draft.category.name());
         body.put("place", draft.place);
-        body.put("placeDetail", draft.placeDetail);
         body.put("eventDate", draft.eventDate == null ? null : draft.eventDate.toString());
         body.put("features", draft.features);
         body.put("description", draft.description);

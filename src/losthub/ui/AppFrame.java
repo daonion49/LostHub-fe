@@ -20,7 +20,6 @@ import losthub.ui.screen.ChatScreen;
 import losthub.ui.screen.LoginScreen;
 import losthub.ui.screen.MainScreen;
 import losthub.ui.screen.PanelScreen;
-import losthub.ui.screen.PostDetailScreen;
 import losthub.ui.screen.SearchScreen;
 import losthub.ui.screen.SignUpScreen;
 
@@ -107,7 +106,7 @@ public final class AppFrame extends JFrame implements Nav, Navigator {
         if (Session.isLoggedIn()) {
             return true;
         }
-        Dialogs.error(this, "로그인 후 이용할 수 있습니다.");
+        losthub.ui.common.Popups.sessionExpired(this);
         showLogin();
         return false;
     }
@@ -148,7 +147,9 @@ public final class AppFrame extends JFrame implements Nav, Navigator {
             return;
         }
         // 상세 화면은 글마다 새로 만든다(이전 글 내용이 남지 않도록).
-        swap(DETAIL, new PostDetailScreen(this, postId));
+        // 팀원(강다언)의 상세 패널을 쓴다 — 작성자용 수정·완료·삭제까지 들어 있다
+        // (Figma 4·9·10·11번 / R-21~R-24, R-27).
+        swap(DETAIL, PanelScreen.postDetail(this, postId));
     }
 
     @Override
@@ -239,19 +240,27 @@ public final class AppFrame extends JFrame implements Nav, Navigator {
     public void logout() {
         Api.get().logout();          // 서버 세션 무효화(목업에서는 소켓 정리)
         Session.clear();             // 클라이언트 세션 ID 삭제(UC-01 S2)
-        losthub.api.Session.clear();  // 팀원 화면이 보는 세션도 함께 비운다
         showLogin();
     }
 
     @Override
     public void handleApiError(Component owner, ApiException error) {
-        if (error.isUnauthorized()) {
+        Component parent = owner == null ? this : owner;
+        if (error.isUnauthorized()) {       // 팝업 ⑩
             Session.clear();
-            losthub.api.Session.clear();
-            Dialogs.sessionExpired(owner == null ? this : owner);
+            losthub.ui.common.Popups.sessionExpired(parent);
             showLogin();
             return;
         }
-        Dialogs.error(owner == null ? this : owner, error.getMessage());
+        if ("POST_NOT_FOUND".equals(error.code()) || "POST_DELETED".equals(error.code())) {
+            losthub.ui.common.Popups.postNotFound(parent);      // 팝업 ⑪
+            return;
+        }
+        if (error.isNetworkFailure()) {     // 팝업 ⑨
+            losthub.ui.common.Popups.serverUnreachable(parent);
+            return;
+        }
+        losthub.ui.common.Popup.show(parent, losthub.ui.common.Popup.Spec.info(
+                "문제가 생겼어요", error.getMessage()));
     }
 }

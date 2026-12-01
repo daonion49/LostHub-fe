@@ -12,7 +12,7 @@ public final class HintTextField extends JTextField {
 
     private static final long serialVersionUID = 1L;
 
-    private final String hint;
+    private String hint;
 
     public HintTextField(String hint, int columns) {
         super(columns);
@@ -30,6 +30,12 @@ public final class HintTextField extends JTextField {
         setMinimumSize(new Dimension(80, height));
         setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
         return this;
+    }
+
+    /** 안내 문구를 바꾼다(읽기 전용 채팅처럼 상황에 따라 달라질 때). */
+    public void setHint(String hint) {
+        this.hint = hint;
+        repaint();
     }
 
     /** 앞뒤 공백을 걷어낸 입력값. 비면 null. */

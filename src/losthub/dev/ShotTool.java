@@ -38,6 +38,8 @@ public final class ShotTool {
 
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         Theme.install();
+        // 앱과 같은 조건으로 찍는다 — 팀원 화면도 같은 서버 모듈을 보게 한다.
+        losthub.api.Api.use(new losthub.api.ApiBridge());
 
         AppFrame[] holder = new AppFrame[1];
         SwingUtilities.invokeAndWait(() -> {

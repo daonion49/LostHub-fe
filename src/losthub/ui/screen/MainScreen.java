@@ -43,8 +43,7 @@ public final class MainScreen implements Screen {
     /** 구분 칩의 선택지. 라벨은 시안을 따른다. */
     private enum TypeChoice {
         FOUND("주웠어요 (습득물)", PostType.FOUND),
-        LOST("찾아요 (분실물)", PostType.LOST),
-        ALL("전체", null);
+        LOST("찾아요 (분실물)", PostType.LOST);
 
         private final String label;
         private final PostType type;
@@ -75,9 +74,11 @@ public final class MainScreen implements Screen {
             reload();
         });
 
+        // 시안에는 '주웠어요 / 찾아요' 두 개만 있고 습득물이 기본 선택이다.
         typeChips = new ChipBar<>(
-                Arrays.asList(TypeChoice.ALL, TypeChoice.FOUND, TypeChoice.LOST),
-                t -> t.label, TypeChoice.ALL);
+                Arrays.asList(TypeChoice.FOUND, TypeChoice.LOST),
+                t -> t.label, TypeChoice.FOUND);
+        request.type(PostType.FOUND);
         typeChips.onSelect(t -> {
             request.type(t.type);
             reload();

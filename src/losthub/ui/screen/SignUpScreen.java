@@ -169,7 +169,7 @@ public final class SignUpScreen implements Screen {
             error = AuthRules.checkPasswordConfirm(pw, pw2);
         }
         if (error != null) {
-            message.setText(error);
+            losthub.ui.common.Popups.signupFormat(root);        // 팝업 ③
             return;
         }
 
@@ -179,12 +179,17 @@ public final class SignUpScreen implements Screen {
                 () -> Api.get().signUp(id, pw),
                 () -> {
                     setBusy(false);
-                    Dialogs.info(root, "가입이 완료되었습니다. 로그인해 주세요.");
+                    losthub.ui.common.Popup.show(root, losthub.ui.common.Popup.Spec.info(
+                            "가입이 끝났어요", "이제 로그인해 주세요."));
                     nav.showLogin();
                 },
                 failure -> {
                     setBusy(false);
-                    message.setText(failure.getMessage());
+                    if ("DUPLICATE_USERNAME".equals(failure.code())) {
+                        losthub.ui.common.Popups.idDuplicate(root);     // 팝업 ②
+                    } else {
+                        losthub.ui.common.Popups.signupFormat(root);    // 팝업 ③
+                    }
                 });
     }
 

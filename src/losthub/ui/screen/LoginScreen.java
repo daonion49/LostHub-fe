@@ -164,15 +164,13 @@ public final class LoginScreen implements Screen {
                 () -> Api.get().login(id, pw),
                 session -> {
                     Session.set(session);       // 세션 ID 는 메모리에만 둔다
-                    // 팀원 화면도 같은 사용자를 보도록 fe2 세션을 맞춘다.
-                    losthub.api.Session.set(session.userId(), session.username(), session.sessionId());
                     setBusy(false);
                     password.setText("");
                     nav.showMain();
                 },
                 error -> {
                     setBusy(false);
-                    message.setText(error.getMessage());
+                    losthub.ui.common.Popups.loginFailed(root);     // 팝업 ①
                     password.setText("");
                     password.requestFocusInWindow();
                 });

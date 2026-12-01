@@ -103,7 +103,7 @@ public final class SearchScreen implements Screen {
                     reload();
                 });
         categorySelect = new SelectButton<>("카테고리", Arrays.asList(Category.choices()),
-                c -> c.label, Category.ALL, c -> {
+                SearchScreen::categoryLabel, Category.ALL, c -> {
                     request.category(c);
                     reload();
                 });
@@ -182,6 +182,11 @@ public final class SearchScreen implements Screen {
         panel.add(conditions);
         panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
         return panel;
+    }
+
+    /** 시안의 드롭다운 표기 — '기타'에는 예시를 붙인다. */
+    private static String categoryLabel(Category c) {
+        return c == Category.ETC ? "기타 (우산, 텀블러, 키링 등)" : c.label;
     }
 
     /** 검색 결과 건수와 오른쪽 탭. */

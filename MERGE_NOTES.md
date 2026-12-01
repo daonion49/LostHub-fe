@@ -66,16 +66,14 @@ java -cp out losthub.dev.PostSelfTest
    방식(multipart 등)을 백엔드와 정해야 합니다. 목업에서는 가짜 주소를 만들어 둡니다.
 3. **백엔드에 요청할 것** — 게시글 응답에 `createdAt` 과 `deleted`(또는 `deletedAt`),
    그리고 `GET /api/posts/mine`, `GET /api/posts/contacted`, `POST /api/posts/{id}/complete`.
-4. **아직 한 벌로 합치지 않은 중복** — 급하지 않아 그대로 두었습니다.
-   | 역할 | fe1 | fe2 |
-   |---|---|---|
-   | 색·글꼴 | `ui/Theme` | `ui/common/Theme` (값은 같음) |
-   | 팝업 | `ui/Dialogs` | `ui/common/Popups` (11종, 이쪽이 완성형) |
-   | 배지·카드·비동기 | `ui/comp/*` | `ui/common/*` |
-   | 게시글 상세 | `ui/screen/PostDetailScreen` (조회 + 채팅) | `ui/post/PostDetailPanel` (작성자 관리 버튼 포함) |
-
-   상세 화면은 지금 **fe1 쪽이 연결**되어 있습니다. 작성자용 수정·완료·삭제까지 쓰려면
-   `AppFrame.showPostDetail()` 에서 `PanelScreen` 으로 `PostDetailPanel` 을 끼우면 됩니다.
+4. **남은 중복** — 지금은 급하지 않습니다.
+   | 역할 | fe1 | fe2 | 상태 |
+   |---|---|---|---|
+   | 색 | `ui/Theme` | `ui/common/Theme` | **정리됨** — `ui/Theme` 이 `common/Theme` 값을 가져다 씀 |
+   | 세션 | `core/Session` | `api/Session` | **정리됨** — `api/Session` 이 `core/Session` 을 읽음 |
+   | 게시글 상세 | (삭제) | `ui/post/PostDetailPanel` | **정리됨** — fe2 것만 씀 |
+   | 팝업 | `ui/Dialogs` | `ui/common/Popups` | **정리됨** — 화면은 모두 `Popups` 사용 (`Dialogs` 는 남아 있으나 미사용) |
+   | 배지·카드·비동기 | `ui/comp/*` | `ui/common/*` | 그대로 — 각자 쓰는 화면이 달라 문제없음 |
 
 ## 확인한 것
 

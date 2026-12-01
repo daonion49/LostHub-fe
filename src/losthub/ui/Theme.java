@@ -18,37 +18,37 @@ import javax.swing.border.Border;
  */
 public final class Theme {
 
-    // 색 — Figma 값. 팀원(강다언)의 fe2 `ui/common/Theme` 와 같은 값으로 맞춰 두었다.
-    // 합칠 때 한쪽으로 통일하면 되고, 지금은 두 파트의 화면 색이 어긋나지 않게 여기서 따라간다.
+    // 색은 {@link losthub.ui.common.Theme} 한 곳에서만 정한다. 여기서는 그 값을 가져다
+    // 이름만 이 패키지 식으로 붙여 쓴다 — 색을 바꾸려면 common/Theme 만 고치면 된다.
 
-    /** 상단바·강조·습득물 배지에 쓰는 기본 녹색(fe2 GREEN). */
-    public static final Color PRIMARY = new Color(0x306D29);
-    public static final Color PRIMARY_DARK = new Color(0x245420);
-    /** 노란 버튼 위의 글자처럼 진한 녹색(fe2 DEEP). */
-    public static final Color DEEP = new Color(0x0D530E);
-    /** 주요 버튼의 노란색(fe2 YELLOW). */
-    public static final Color YELLOW = new Color(0xFFD966);
-    /** 테두리·칩·사진 자리에 쓰는 모래색(fe2 SAND). */
-    public static final Color OLIVE = new Color(0xE7E1B1);
+    /** 상단바·강조·습득물 배지에 쓰는 기본 녹색. */
+    public static final Color PRIMARY = losthub.ui.common.Theme.GREEN;
+    public static final Color PRIMARY_DARK = PRIMARY.darker();
+    /** 노란 버튼 위의 글자처럼 진한 녹색. */
+    public static final Color DEEP = losthub.ui.common.Theme.DEEP;
+    /** 주요 버튼의 노란색. */
+    public static final Color YELLOW = losthub.ui.common.Theme.YELLOW;
+    /** 테두리·칩·사진 자리에 쓰는 모래색. */
+    public static final Color OLIVE = losthub.ui.common.Theme.SAND;
     /** 사진이 없을 때 자리글자 색. */
-    public static final Color OLIVE_FAINT = new Color(0x9AA08C);
+    public static final Color OLIVE_FAINT = losthub.ui.common.Theme.HINT;
     /** 연한 강조 배경(선택된 항목 등). */
     public static final Color PRIMARY_SOFT = new Color(0xEDF0DC);
 
-    /** 화면 배경 크림색(fe2 BG). */
-    public static final Color BG = new Color(0xFBF5DD);
-    public static final Color SURFACE = Color.WHITE;
-    /** 테두리는 모래색을 쓴다(fe2 와 동일). */
+    /** 화면 배경 크림색. */
+    public static final Color BG = losthub.ui.common.Theme.BG;
+    public static final Color SURFACE = losthub.ui.common.Theme.WHITE;
+    /** 테두리는 모래색을 쓴다. */
     public static final Color BORDER = OLIVE;
-    public static final Color TEXT = new Color(0x1F2A1B);
-    public static final Color TEXT_SUB = new Color(0x66705A);
-    public static final Color TEXT_FAINT = new Color(0x9AA08C);
+    public static final Color TEXT = losthub.ui.common.Theme.INK;
+    public static final Color TEXT_SUB = losthub.ui.common.Theme.SUB;
+    public static final Color TEXT_FAINT = losthub.ui.common.Theme.HINT;
 
     /** 습득물 배지 색. */
     public static final Color FOUND = PRIMARY;
-    /** 분실물 배지 색(fe2 LOST). */
-    public static final Color LOST = new Color(0xC97A12);
-    public static final Color DANGER = new Color(0xB8402F);
+    /** 분실물 배지 색. */
+    public static final Color LOST = losthub.ui.common.Theme.LOST;
+    public static final Color DANGER = losthub.ui.common.Theme.DANGER;
 
     private static final String FAMILY = pickFamily();
 

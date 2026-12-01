@@ -395,10 +395,10 @@ public final class ChatScreen implements Screen {
     /** 읽기 전용인 이유를 알리는 문구. 메시지를 보낼 수 있으면 null(R-20). */
     private static String readOnlyNotice(ChatRoomInfo room) {
         if (room.postDeleted) {
-            return "삭제된 게시글의 대화입니다. 기존 메시지만 확인할 수 있습니다.";
+            return "삭제된 게시글입니다. 기존 대화만 확인할 수 있습니다.";
         }
         if (room.postStatus == losthub.model.PostStatus.COMPLETED) {
-            return "완료된 게시글의 대화입니다. 새 메시지를 보낼 수 없습니다.";
+            return "반환 또는 회수가 완료된 게시글입니다. 기존 대화만 확인할 수 있습니다.";
         }
         return null;
     }
@@ -427,8 +427,10 @@ public final class ChatScreen implements Screen {
         sendButton.setEnabled(enabled);
         if (!enabled) {
             input.setText("");
+            input.setHint("더 이상 메시지를 보낼 수 없어요");    // 시안 13·14번
             input.setToolTipText(readOnlyNotice);
         } else {
+            input.setHint("메시지를 입력하세요");
             input.setToolTipText(null);
         }
     }
@@ -442,13 +444,14 @@ public final class ChatScreen implements Screen {
             return;
         }
         if (currentRoom.isReadOnly()) {
-            Dialogs.error(root, readOnlyNotice(currentRoom));
+            losthub.ui.common.Popup.show(root, losthub.ui.common.Popup.Spec.info(
+                    "메시지를 보낼 수 없어요", readOnlyNotice(currentRoom)));
             return;
         }
         String text = input.getText();
         if (Message.isBlank(text)) {
             // 팝업 ⑧: 공백만 있는 메시지는 보내지 않는다(R-17, UC-05 E3).
-            Dialogs.error(root, "메시지를 입력해 주세요. 공백만 있는 메시지는 보낼 수 없습니다.");
+            losthub.ui.common.Popups.emptyMessage(root);    // 팝업 ⑧
             input.setText("");
             return;
         }

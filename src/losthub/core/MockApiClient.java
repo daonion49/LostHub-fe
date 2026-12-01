@@ -164,7 +164,6 @@ public final class MockApiClient implements ApiClient {
         saved.title = draft.title;
         saved.category = draft.category;
         saved.place = draft.place;
-        saved.placeDetail = draft.placeDetail;
         saved.eventDate = draft.eventDate;
         saved.features = draft.features;
         saved.description = draft.description;
@@ -524,7 +523,6 @@ public final class MockApiClient implements ApiClient {
         Post airpods = post(id++, DAO, PostType.FOUND, "에어팟 프로 2", now.minusHours(1));
         airpods.category = Category.ELECTRONICS;
         airpods.place = PlaceGroup.LIBRARY.label;
-        airpods.placeDetail = "3층 열람실";
         airpods.eventDate = today;
         airpods.features = "흰색 케이스, 오른쪽에 스티커";
         airpods.description = "도서관 3층 열람실 창가 자리에서 주웠습니다. 사무실에 맡겨 두었습니다.";
@@ -534,7 +532,6 @@ public final class MockApiClient implements ApiClient {
         Post wallet = post(id++, JUNSEO, PostType.LOST, "검정 반지갑", now.minusHours(3));
         wallet.category = Category.WALLET_BAG;
         wallet.place = PlaceGroup.STUDENT_HALL.label;
-        wallet.placeDetail = "1층 식당";
         wallet.eventDate = today.minusDays(1);
         wallet.features = "안에 학생증과 체크카드";
         wallet.description = "점심시간에 식당에서 잃어버렸습니다. 연락 주시면 사례하겠습니다.";
@@ -543,7 +540,6 @@ public final class MockApiClient implements ApiClient {
         Post idCard = post(id++, DAO, PostType.FOUND, "학생증", now.minusHours(8));
         idCard.category = Category.CARD_ID;
         idCard.place = PlaceGroup.ENGINEERING_AI.label;
-        idCard.placeDetail = "2공학관 엘리베이터";
         idCard.eventDate = today.minusDays(2);
         idCard.features = "사진은 가렸습니다";
         idCard.description = "개인정보가 있어 사진은 가렸습니다. 이름 확인 후 돌려드리겠습니다.";
