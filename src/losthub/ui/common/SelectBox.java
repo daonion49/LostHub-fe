@@ -35,6 +35,23 @@ public class SelectBox<T> extends JComboBox<T> {
             public void paintCurrentValueBackground(Graphics g, java.awt.Rectangle bounds, boolean hasFocus) {
                 // 배경은 아래 paintComponent에서 직접 그림
             }
+
+            /**
+             * 닫혀 있을 때 보이는 값을 직접 그린다.
+             *
+             * <p>기본 구현은 선택창에 초점이 있으면 글자색을 목록의 '선택된 줄' 색
+             * (윈도우에서는 흰색)으로 덮어쓴다. 이 선택창은 바탕이 흰색이고 렌더러가
+             * 투명이라, 그 순간 흰 글자가 흰 바탕에 그려져 칸이 비어 보였다.
+             * 그래서 초점과 상관없이 렌더러가 정한 색 그대로 그린다.
+             */
+            @Override
+            public void paintCurrentValue(Graphics g, java.awt.Rectangle bounds, boolean hasFocus) {
+                Component c = comboBox.getRenderer().getListCellRendererComponent(
+                        listBox, comboBox.getSelectedItem(), -1, false, false);
+                c.setFont(comboBox.getFont());
+                currentValuePane.paintComponent(g, c, comboBox, bounds.x, bounds.y,
+                        bounds.width, bounds.height, c instanceof javax.swing.JPanel);
+            }
         });
         setOpaque(false);
         // 목록을 진짜 창으로 띄운다 — 등록 화면은 스크롤 칸 안이라
