@@ -1,8 +1,8 @@
 package losthub.ui.screen;
 
-import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 
@@ -19,12 +19,13 @@ import losthub.ui.Dialogs;
 import losthub.ui.Nav;
 import losthub.ui.Screen;
 import losthub.ui.Theme;
+import losthub.ui.comp.Avatar;
 import losthub.ui.comp.FlatButton;
 import losthub.ui.comp.HintPasswordField;
 import losthub.ui.comp.HintTextField;
 
 /**
- * 회원가입 화면. 보고서 25쪽 시안 / UC-01 S1.
+ * 회원가입 화면. Figma '1 회원가입' 시안 / UC-01 S1. 로그인 화면과 같은 카드 모양을 쓴다.
  *
  * <p>아이디 4~20자(영문·숫자·밑줄), 비밀번호 공백 없는 8~20자 규칙을 안내하고 미리 검사한다(R-01).
  * 중복 아이디는 서버가 판단하고 안내창으로 알린다(팝업 ②③).
@@ -36,18 +37,14 @@ public final class SignUpScreen implements Screen {
 
     private final HintTextField username = new HintTextField("영문·숫자·밑줄 4~20자", 18);
     private final HintPasswordField password = new HintPasswordField("공백 없는 8~20자", 18);
-    private final HintPasswordField confirm = new HintPasswordField("비밀번호 다시 입력", 18);
+    private final HintPasswordField confirm = new HintPasswordField("비밀번호를 다시 입력하세요", 18);
     private final FlatButton submit = FlatButton.primary("가입하기");
     private final JLabel message = Theme.label(" ", Theme.SMALL, Theme.DANGER);
 
     public SignUpScreen(Nav nav) {
         this.nav = nav;
         root.setBackground(Theme.BG);
-
-        GridBagConstraints gc = new GridBagConstraints();
-        gc.gridx = 0;
-        gc.gridy = 0;
-        root.add(card(), gc);
+        root.add(card(), new GridBagConstraints());
 
         username.addActionListener(e -> password.requestFocusInWindow());
         password.addActionListener(e -> confirm.requestFocusInWindow());
@@ -58,55 +55,85 @@ public final class SignUpScreen implements Screen {
     private JComponent card() {
         JPanel box = new JPanel();
         box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
-        Theme.asCard(box, 32);
+        Theme.asCard(box, 30);
+
+        Avatar logo = Avatar.logo(52);
+        logo.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel title = Theme.label("회원가입", Theme.TITLE.deriveFont(24f), Theme.PRIMARY);
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel tagline = Theme.label("LostHub 를 쓰려면 먼저 가입해 주세요", Theme.SMALL, Theme.TEXT_SUB);
+        tagline.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         username.withHeight(42);
         password.withHeight(42);
         confirm.withHeight(42);
         submit.withHeight(44);
         submit.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        submit.setAlignmentX(Component.CENTER_ALIGNMENT);
+        message.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        FlatButton back = FlatButton.ghost("로그인으로");
-        back.addActionListener(e -> nav.showLogin());
-
-        JPanel bottom = new JPanel(new BorderLayout());
-        bottom.setOpaque(false);
-        bottom.add(Theme.sub("이미 계정이 있으신가요?"), BorderLayout.WEST);
-        bottom.add(back, BorderLayout.EAST);
-        bottom.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-
-        JLabel title = Theme.title("회원가입");
-        JLabel rule1 = Theme.label(AuthRules.ID_HINT, Theme.TINY, Theme.TEXT_FAINT);
-        JLabel rule2 = Theme.label(AuthRules.PW_HINT, Theme.TINY, Theme.TEXT_FAINT);
-
-        Theme.alignLeft(title, username, password, confirm, submit, message, bottom, rule1, rule2);
-        title.setAlignmentX(Component.LEFT_ALIGNMENT);
-
+        box.add(logo);
+        box.add(Box.createVerticalStrut(12));
         box.add(title);
         box.add(Box.createVerticalStrut(6));
-        box.add(rule1);
-        box.add(rule2);
+        box.add(tagline);
         box.add(Box.createVerticalStrut(22));
-        box.add(Theme.label("아이디", Theme.SMALL, Theme.TEXT_SUB));
-        box.add(Box.createVerticalStrut(5));
-        box.add(username);
+        box.add(field("아이디", username, AuthRules.ID_HINT));
         box.add(Box.createVerticalStrut(12));
-        box.add(Theme.label("비밀번호", Theme.SMALL, Theme.TEXT_SUB));
-        box.add(Box.createVerticalStrut(5));
-        box.add(password);
+        box.add(field("비밀번호", password, AuthRules.PW_HINT));
         box.add(Box.createVerticalStrut(12));
-        box.add(Theme.label("비밀번호 확인", Theme.SMALL, Theme.TEXT_SUB));
-        box.add(Box.createVerticalStrut(5));
-        box.add(confirm);
+        box.add(field("비밀번호 확인", confirm, null));
         box.add(Box.createVerticalStrut(10));
         box.add(message);
         box.add(Box.createVerticalStrut(8));
         box.add(submit);
         box.add(Box.createVerticalStrut(14));
-        box.add(bottom);
+        box.add(loginLine());
+
         Dimension pref = box.getPreferredSize();
-        box.setPreferredSize(new Dimension(Math.max(420, pref.width), pref.height));
+        box.setPreferredSize(new Dimension(Math.max(360, pref.width), pref.height));
         return box;
+    }
+
+    /** 라벨 + 입력칸 + (있으면) 규칙 안내 한 묶음. */
+    private static JComponent field(String name, JComponent input, String rule) {
+        JPanel box = new JPanel();
+        box.setOpaque(false);
+        box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
+
+        JLabel label = Theme.label(name, Theme.font(Font.BOLD, 12), Theme.TEXT);
+        Theme.alignLeft(label, input);
+        box.add(label);
+        box.add(Box.createVerticalStrut(6));
+        box.add(input);
+        if (rule != null) {
+            JLabel hint = Theme.label(rule, Theme.TINY, Theme.TEXT_FAINT);
+            hint.setAlignmentX(Component.LEFT_ALIGNMENT);
+            box.add(Box.createVerticalStrut(4));
+            box.add(hint);
+        }
+        box.setAlignmentX(Component.CENTER_ALIGNMENT);
+        return box;
+    }
+
+    private JComponent loginLine() {
+        JPanel row = new JPanel();
+        row.setOpaque(false);
+        row.setLayout(new BoxLayout(row, BoxLayout.X_AXIS));
+
+        FlatButton go = FlatButton.ghost("로그인");
+        go.setBorder(Theme.pad(0, 6, 0, 0));
+        go.addActionListener(e -> nav.showLogin());
+
+        row.add(Box.createHorizontalGlue());
+        row.add(Theme.label("이미 계정이 있나요?", Theme.SMALL, Theme.TEXT_SUB));
+        row.add(go);
+        row.add(Box.createHorizontalGlue());
+        row.setAlignmentX(Component.CENTER_ALIGNMENT);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
+        return row;
     }
 
     @Override

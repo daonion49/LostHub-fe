@@ -64,6 +64,10 @@ public final class ChatScreen implements Screen {
     private final JLabel connectionLabel = Theme.label("", Theme.TINY, Theme.TEXT_FAINT);
     private final FlatButton openPostButton = FlatButton.ghost("게시글 보기").withHeight(28);
 
+    private final JPanel headerAvatar = new JPanel(new java.awt.BorderLayout());
+    private final JPanel statusBadgeBox = new JPanel(new java.awt.FlowLayout(
+            java.awt.FlowLayout.RIGHT, 0, 0));
+
     private ChatRoomInfo currentRoom;
     private ChatSocket socket;
     private final Set<Long> shownMessageIds = new LinkedHashSet<>();
@@ -80,7 +84,8 @@ public final class ChatScreen implements Screen {
         messageScroll = new JScrollPane(holder);
         messageScroll.setBorder(null);
         messageScroll.setOpaque(false);
-        messageScroll.getViewport().setOpaque(false);
+        messageScroll.getViewport().setOpaque(true);
+        messageScroll.getViewport().setBackground(Theme.BG);
         messageScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         messageScroll.getVerticalScrollBar().setUnitIncrement(18);
 
@@ -156,6 +161,12 @@ public final class ChatScreen implements Screen {
         headerRight.setOpaque(false);
         headerRight.add(connectionLabel);
         headerRight.add(openPostButton);
+        headerRight.add(statusBadgeBox);
+
+        JPanel headerLeft = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
+        headerLeft.setOpaque(false);
+        headerLeft.add(headerAvatar);
+        headerLeft.add(titleBox);
 
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(true);
@@ -163,7 +174,7 @@ public final class ChatScreen implements Screen {
         header.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
                 Theme.pad(12, 16, 12, 12)));
-        header.add(titleBox, BorderLayout.WEST);
+        header.add(headerLeft, BorderLayout.WEST);
         header.add(headerRight, BorderLayout.EAST);
 
         // R-18: 소유 여부 확인과 반환 장소·시간 협의를 돕는 안내 문구
@@ -186,7 +197,7 @@ public final class ChatScreen implements Screen {
         inputRow.add(sendButton, BorderLayout.EAST);
 
         JPanel center = new JPanel(new BorderLayout());
-        center.setBackground(Theme.BG);
+        center.setBackground(Theme.BG);      // 시안의 크림색 대화 배경
         center.add(guideBar, BorderLayout.NORTH);
         center.add(messageScroll, BorderLayout.CENTER);
 
@@ -348,8 +359,22 @@ public final class ChatScreen implements Screen {
     }
 
     private void applyRoomHeader(ChatRoomInfo room) {
-        roomTitle.setText(room.otherUsername + " 님과의 대화");
-        roomSubtitle.setText("게시글: " + room.postTitle);
+        roomTitle.setText(room.otherUsername);
+        roomSubtitle.setText(room.postTitle);
+
+        headerAvatar.removeAll();
+        headerAvatar.setOpaque(false);
+        headerAvatar.add(losthub.ui.comp.Avatar.of(room.otherUsername, 36));
+        headerAvatar.revalidate();
+
+        statusBadgeBox.removeAll();
+        statusBadgeBox.setOpaque(false);
+        if (room.postDeleted) {
+            statusBadgeBox.add(losthub.ui.comp.Badge.deleted());
+        } else {
+            statusBadgeBox.add(losthub.ui.comp.Badge.ofStatus(room.postStatus));
+        }
+        statusBadgeBox.revalidate();
         openPostButton.setVisible(!room.postDeleted);
 
         String readOnly = readOnlyNotice(room);
@@ -358,9 +383,10 @@ public final class ChatScreen implements Screen {
             guideLabel.setForeground(new Color(0x9A5B00));
             guideLabel.setText(readOnly);
         } else {
-            guideBar.setBackground(Theme.PRIMARY_SOFT);
-            guideLabel.setForeground(Theme.PRIMARY_DARK);
-            guideLabel.setText("물건의 특징을 물어 소유 여부를 확인하고, 인계 시간과 장소를 대화로 정해 주세요.");
+            guideBar.setBackground(Theme.OLIVE);
+            guideLabel.setForeground(Theme.TEXT);
+            guideLabel.setText("채팅으로 소유 여부를 확인하고, 반환 장소와 시간을 정해 보세요."
+                    + " 물건의 특징을 자세히 알려 주면 도움이 돼요.");
         }
         guideBar.setVisible(true);
         setRoomControlsEnabled(!room.isReadOnly(), readOnly);
@@ -379,6 +405,10 @@ public final class ChatScreen implements Screen {
 
     private void clearRoomView() {
         currentRoom = null;
+        headerAvatar.removeAll();
+        headerAvatar.revalidate();
+        statusBadgeBox.removeAll();
+        statusBadgeBox.revalidate();
         roomTitle.setText("대화를 선택해 주세요");
         roomSubtitle.setText("");
         guideBar.setVisible(false);
