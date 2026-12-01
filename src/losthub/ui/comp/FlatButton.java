@@ -34,6 +34,10 @@ public final class FlatButton extends JButton {
 
     private final Kind kind;
 
+    /** 고정하고 싶은 높이/폭(없으면 -1). 글자 크기에 맞춘 값은 그릴 때마다 새로 계산한다. */
+    private int fixedHeight = -1;
+    private int fixedWidth = -1;
+
     private FlatButton(String text, Kind kind) {
         super(text);
         this.kind = kind;
@@ -77,8 +81,8 @@ public final class FlatButton extends JButton {
 
     /** 높이를 고정한다(폭은 글자에 맞춘다). */
     public FlatButton withHeight(int height) {
-        Dimension d = getPreferredSize();
-        setPreferredSize(new Dimension(d.width, height));
+        this.fixedHeight = height;
+        revalidate();
         return this;
     }
 
@@ -89,9 +93,24 @@ public final class FlatButton extends JButton {
     }
 
     public FlatButton withWidth(int width) {
-        Dimension d = getPreferredSize();
-        setPreferredSize(new Dimension(width, d.height));
+        this.fixedWidth = width;
+        revalidate();
         return this;
+    }
+
+    /**
+     * 버튼 크기. 글자 폭에 여유(14px)를 더해 화면 배율에 따라 글자가 "검..."처럼 잘리는 것을 막는다.
+     * 높이·폭을 고정했으면(withHeight, withWidth) 그 값을 쓴다.
+     */
+    @Override
+    public Dimension getPreferredSize() {
+        if (isPreferredSizeSet()) {
+            return super.getPreferredSize();
+        }
+        Dimension d = super.getPreferredSize();
+        int w = fixedWidth > 0 ? fixedWidth : d.width + 14;
+        int h = fixedHeight > 0 ? fixedHeight : d.height;
+        return new Dimension(w, h);
     }
 
     private static Color foreground(Kind kind) {

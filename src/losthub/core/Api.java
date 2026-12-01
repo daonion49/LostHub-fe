@@ -8,11 +8,11 @@ package losthub.core;
  *   <li>{@code -Dlosthub.server=https://example.up.railway.app} — 서버 주소. 주면 실제 서버에 붙는다.
  *   <li>{@code -Dlosthub.mock=true} — 서버 주소를 줘도 목업 모드로 강제한다.
  * </ul>
- * 아무것도 주지 않으면 목업 모드로 뜬다. 팀원 백엔드가 준비되면 주소만 넘기면 된다.
+ * 아무것도 주지 않으면 DEFAULT_SERVER(배포 서버)에 붙는다. 서버 없이 보려면 -Dlosthub.mock=true. 팀원 백엔드가 준비되면 주소만 넘기면 된다.
  */
 public final class Api {
 
-    private static final String DEFAULT_SERVER = "";
+    private static final String DEFAULT_SERVER = "https://losthub-be-production.up.railway.app";
 
     private static volatile ApiClient client;
 

@@ -29,6 +29,13 @@ public final class PostCardList extends JPanel {
     private final Consumer<Post> onCardClick;
 
     public PostCardList(Consumer<Post> onCardClick) {
+        this(onCardClick, false);
+    }
+
+    /**
+     * @param embedded true면 목록이 자기 스크롤바를 만들지 않는다(바깥 화면이 통째로 스크롤될 때 사용).
+     */
+    public PostCardList(Consumer<Post> onCardClick, boolean embedded) {
         super(new BorderLayout());
         this.onCardClick = onCardClick;
         setOpaque(false);
@@ -39,13 +46,18 @@ public final class PostCardList extends JPanel {
         holder.setOpaque(false);
         holder.add(items, BorderLayout.NORTH);
 
-        scroll = new JScrollPane(holder);
-        scroll.setBorder(null);
-        scroll.setOpaque(false);
-        scroll.getViewport().setOpaque(false);
-        scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.getVerticalScrollBar().setUnitIncrement(18);
-        add(scroll, BorderLayout.CENTER);
+        if (embedded) {
+            scroll = null;
+            add(holder, BorderLayout.CENTER);
+        } else {
+            scroll = new JScrollPane(holder);
+            scroll.setBorder(null);
+            scroll.setOpaque(false);
+            scroll.getViewport().setOpaque(false);
+            scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+            scroll.getVerticalScrollBar().setUnitIncrement(18);
+            add(scroll, BorderLayout.CENTER);
+        }
     }
 
     /** 불러오는 중 안내. */
@@ -75,7 +87,9 @@ public final class PostCardList extends JPanel {
         }
         items.revalidate();
         items.repaint();
-        SwingUtilities.invokeLater(() -> scroll.getVerticalScrollBar().setValue(0));
+        if (scroll != null) {
+            SwingUtilities.invokeLater(() -> scroll.getVerticalScrollBar().setValue(0));
+        }
     }
 
     private void replaceWithNotice(String message, java.awt.Color color) {

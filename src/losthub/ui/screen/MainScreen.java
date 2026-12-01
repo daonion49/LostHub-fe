@@ -7,6 +7,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.util.Arrays;
 import java.util.List;
@@ -17,6 +18,9 @@ import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.ScrollPaneConstants;
+import javax.swing.Scrollable;
 
 import losthub.core.Api;
 import losthub.model.Category;
@@ -58,6 +62,7 @@ public final class MainScreen implements Screen {
     private final Nav nav;
     private final JPanel root = new JPanel(new BorderLayout());
     private final PostCardList list;
+    private final JScrollPane pageScroll;
     private final JLabel countLabel = Theme.sub("");
     private final ChipBar<Category> categoryChips;
     private final ChipBar<TypeChoice> typeChips;
@@ -67,7 +72,7 @@ public final class MainScreen implements Screen {
 
     public MainScreen(Nav nav) {
         this.nav = nav;
-        this.list = new PostCardList(post -> nav.showPostDetail(post.id));
+        this.list = new PostCardList(post -> nav.showPostDetail(post.id), true);
 
         categoryChips = new ChipBar<>(Arrays.asList(Category.choices()), c -> c.label, Category.ALL);
         categoryChips.onSelect(c -> {
@@ -84,9 +89,55 @@ public final class MainScreen implements Screen {
             reload();
         });
 
+        // 히어로(검색창)와 목록을 한 장의 페이지로 묶어 통째로 스크롤한다.
+        JPanel page = new PagePanel();
+        page.setBackground(Theme.BG);
+        page.add(hero(), BorderLayout.NORTH);
+        page.add(body(), BorderLayout.CENTER);
+
+        pageScroll = new JScrollPane(page);
+        pageScroll.setBorder(null);
+        pageScroll.getViewport().setBackground(Theme.BG);
+        pageScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        pageScroll.getVerticalScrollBar().setUnitIncrement(18);
+
         root.setBackground(Theme.BG);
-        root.add(hero(), BorderLayout.NORTH);
-        root.add(body(), BorderLayout.CENTER);
+        root.add(pageScroll, BorderLayout.CENTER);
+    }
+
+    /** 폭은 화면에 맞추고 높이는 내용만큼 늘어나는 페이지(스크롤 안에 넣는 용도). */
+    private static final class PagePanel extends JPanel implements Scrollable {
+
+        private static final long serialVersionUID = 1L;
+
+        PagePanel() {
+            super(new BorderLayout());
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle r, int orientation, int direction) {
+            return 18;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle r, int orientation, int direction) {
+            return Math.max(40, r.height - 40);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
     }
 
     // ------------------------------------------------------------------
@@ -212,6 +263,7 @@ public final class MainScreen implements Screen {
     public void onShow() {
         search.setText("");
         reload();
+        javax.swing.SwingUtilities.invokeLater(() -> pageScroll.getVerticalScrollBar().setValue(0));
     }
 
     /** 현재 칩 선택에 맞춰 목록을 다시 불러온다. */

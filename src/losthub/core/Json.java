@@ -376,6 +376,10 @@ public final class Json {
             return null;
         }
         try {
+            if (raw.endsWith("Z") || raw.matches(".*[+-][0-9]{2}:[0-9]{2}$")) {
+                // 서버가 UTC(예: 2026-11-30T10:00:00Z)로 주면 내 컴퓨터 시각으로 바꿔 보여 준다.
+                return java.time.OffsetDateTime.parse(raw).atZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDateTime();
+            }
             return java.time.LocalDateTime.parse(
                     raw.replace(' ', 'T').substring(0, Math.min(19, raw.length())));
         } catch (RuntimeException e) {

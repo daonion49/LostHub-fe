@@ -12,6 +12,10 @@ public interface ChatSocket {
     /** 연결한다. 이미 연결돼 있으면 아무 일도 하지 않는다. */
     void connect();
 
+    /** 방을 열 때 부른다. 방마다 따로 연결하는 서버를 위한 자리(목업은 할 일이 없다). */
+    default void joinRoom(long chatRoomId) {
+    }
+
     /**
      * 메시지를 보낸다. 공백만 있는 메시지는 보내지 않는다(R-17).
      *

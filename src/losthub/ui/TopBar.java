@@ -52,7 +52,6 @@ final class TopBar extends JPanel {
         JPanel box = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         box.setOpaque(false);
         box.add(logo);
-        box.add(screenTitle);
         return box;
     }
 

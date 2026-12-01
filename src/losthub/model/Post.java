@@ -23,6 +23,8 @@ import losthub.core.Json;
  */
 public class Post {
 
+    private static final String UNSPECIFIED = "미지정";
+
     public long id;
     public PostType type;
     public PostStatus status = PostStatus.ACTIVE;
@@ -61,8 +63,10 @@ public class Post {
                 : Json.str(m, "authorName");
         p.type = PostType.from(Json.str(m, "type"));
         p.title = Json.str(m, "title") != null ? Json.str(m, "title") : Json.str(m, "itemName");
-        p.category = Category.from(Json.str(m, "category"));
-        p.place = Json.str(m, "place") != null ? Json.str(m, "place") : Json.str(m, "location");
+        String category = Json.str(m, "category");
+        p.category = UNSPECIFIED.equals(category) ? null : Category.from(category);   // 서버는 빈 값을 "미지정"으로 저장한다.
+        String place = Json.str(m, "place") != null ? Json.str(m, "place") : Json.str(m, "location");
+        p.place = UNSPECIFIED.equals(place) ? null : place;
         p.eventDate = Json.date(m, "eventDate");
         p.features = orEmpty(Json.str(m, "features"));
         p.description = orEmpty(Json.str(m, "description"));

@@ -159,7 +159,7 @@ public final class SearchScreen implements Screen {
         searchRow.setAlignmentX(Component.LEFT_ALIGNMENT);
         searchRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
 
-        FlatButton reset = FlatButton.ghost("초기화");
+        FlatButton reset = FlatButton.secondary("초기화").withHeight(34); // 변경
         reset.addActionListener(e -> resetFilters());
 
         JPanel conditions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));

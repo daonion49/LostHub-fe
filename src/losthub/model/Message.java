@@ -37,14 +37,15 @@ public class Message {
     public static Message fromJson(Map<String, Object> m) {
         Message msg = new Message();
         msg.messageId = Json.num(m, "messageId", 0);
-        msg.chatRoomId = Json.num(m, "chatRoomId", 0);
+        msg.chatRoomId = Json.num(m, "chatRoomId", Json.num(m, "roomId", 0));
         msg.senderId = Json.num(m, "senderId", 0);
         msg.senderName = Json.str(m, "senderUsername") != null
                 ? Json.str(m, "senderUsername")
                 : Json.str(m, "senderName");
         String text = Json.str(m, "content");
         msg.content = text == null ? "" : text;
-        LocalDateTime at = Json.dateTime(m, "sentAt");
+        LocalDateTime at = Json.dateTime(m, "sentAt") != null
+                ? Json.dateTime(m, "sentAt") : Json.dateTime(m, "createdAt");
         msg.sentAt = at != null ? at : LocalDateTime.now();
         return msg;
     }
