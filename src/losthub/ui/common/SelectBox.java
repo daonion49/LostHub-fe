@@ -37,6 +37,9 @@ public class SelectBox<T> extends JComboBox<T> {
             }
         });
         setOpaque(false);
+        // 목록을 진짜 창으로 띄운다 — 등록 화면은 스크롤 칸 안이라
+        // 가벼운 팝업으로 띄우면 잘려서 빈 칸처럼 보일 수 있다.
+        setLightWeightPopupEnabled(false);
         setFont(Theme.regular(15));
         setFocusable(true);
         setRenderer(new DefaultListCellRenderer() {

@@ -79,6 +79,11 @@ public final class Theme {
 
     /** 프로그램 시작 시 한 번 부른다. 공통 글꼴과 배경을 Swing 기본값에 넣는다. */
     public static void install() {
+        // 드롭다운을 '가벼운 팝업'으로 띄우면 스크롤 칸 안에 갇혀 잘리거나
+        // 빈 칸처럼 보일 수 있다. 진짜 창으로 띄워 그런 일이 없게 한다.
+        javax.swing.JPopupMenu.setDefaultLightWeightPopupEnabled(false);
+        javax.swing.ToolTipManager.sharedInstance().setLightWeightPopupEnabled(false);
+
         Font base = BODY;
         for (Object key : UIManager.getLookAndFeelDefaults().keySet()) {
             if (key instanceof String && ((String) key).endsWith(".font")) {

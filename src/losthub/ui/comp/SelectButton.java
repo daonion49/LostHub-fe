@@ -49,6 +49,7 @@ public final class SelectButton<T> extends JLabel {
         refresh();
 
         JPopupMenu menu = new JPopupMenu();
+        menu.setLightWeightPopupEnabled(false);
         for (T choice : choices) {
             JMenuItem item = new JMenuItem(labeller.apply(choice));
             item.setFont(Theme.BODY);
@@ -57,7 +58,8 @@ public final class SelectButton<T> extends JLabel {
         }
         addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void mousePressed(MouseEvent e) {
+                // 누르는 순간 연다. mouseClicked 는 누른 채 손이 조금만 움직여도 오지 않는다.
                 menu.show(SelectButton.this, 0, getHeight() + 2);
             }
 
