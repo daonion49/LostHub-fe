@@ -379,8 +379,9 @@ public final class ChatScreen implements Screen {
 
         String readOnly = readOnlyNotice(room);
         if (readOnly != null) {
-            guideBar.setBackground(new Color(0xFDF2E9));
-            guideLabel.setForeground(new Color(0x9A5B00));
+            // 시안 13·14번도 진행 중일 때와 같은 모래색 띠를 쓴다.
+            guideBar.setBackground(Theme.OLIVE);
+            guideLabel.setForeground(Theme.TEXT);
             guideLabel.setText(readOnly);
         } else {
             guideBar.setBackground(Theme.OLIVE);
@@ -395,10 +396,10 @@ public final class ChatScreen implements Screen {
     /** 읽기 전용인 이유를 알리는 문구. 메시지를 보낼 수 있으면 null(R-20). */
     private static String readOnlyNotice(ChatRoomInfo room) {
         if (room.postDeleted) {
-            return "삭제된 게시글의 대화입니다. 기존 메시지만 확인할 수 있습니다.";
+            return "이 게시글은 작성자에 의해 삭제되었습니다. 기존 대화만 확인할 수 있습니다.";
         }
         if (room.postStatus == losthub.model.PostStatus.COMPLETED) {
-            return "완료된 게시글의 대화입니다. 새 메시지를 보낼 수 없습니다.";
+            return "반환 또는 회수가 완료된 게시글입니다. 기존 대화만 확인할 수 있습니다.";
         }
         return null;
     }
