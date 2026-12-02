@@ -29,6 +29,7 @@ public class ChatRoomInfo {
     /** 대화 목록 미리보기에 쓰는 마지막 메시지. 없으면 null. */
     public String lastMessage;
     public LocalDateTime lastMessageAt;
+    public long lastSenderId;
 
     public ChatRoomInfo() {
     }

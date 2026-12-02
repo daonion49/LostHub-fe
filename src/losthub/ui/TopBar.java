@@ -24,6 +24,7 @@ final class TopBar extends JPanel {
 
     private final JLabel who = new JLabel();
     private final JLabel screenTitle = new JLabel();
+    private DotBox chatsBox;
 
     TopBar(Nav nav) {
         super(new BorderLayout());
@@ -74,7 +75,8 @@ final class TopBar extends JPanel {
         JPanel box = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         box.setOpaque(false);
         box.add(home);
-        box.add(chats);
+        chatsBox = new DotBox(chats);
+        box.add(chatsBox);
         box.add(myPage);
         box.add(who);
         box.add(logout);
@@ -82,10 +84,56 @@ final class TopBar extends JPanel {
         return box;
     }
 
+    /** 읽지 않은 새 메시지가 있으면 "채팅" 메뉴 위에 빨간 점을 보여 준다. */
+    void setUnread(int count) {
+        if (chatsBox != null) {
+            chatsBox.setDot(count > 0);
+        }
+    }
+
     /** 화면이 바뀔 때 제목과 로그인 사용자 표시를 갱신한다. */
     void refresh(String title) {
         screenTitle.setText(title == null ? "" : title);
         String name = Session.currentUsername();
         who.setText(name == null ? "" : name + " 님");
+    }
+
+    /** 버튼 오른쪽 위에 빨간 점을 얹어 그리는 상자. */
+    private static final class DotBox extends JPanel {
+
+        private static final long serialVersionUID = 1L;
+
+        private boolean dot;
+
+        DotBox(FlatButton button) {
+            super(new BorderLayout());
+            setOpaque(false);
+            add(button, BorderLayout.CENTER);
+        }
+
+        void setDot(boolean on) {
+            if (dot != on) {
+                dot = on;
+                repaint();
+            }
+        }
+
+        @Override
+        public void paint(java.awt.Graphics g) {
+            super.paint(g);
+            if (dot) {
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
+                        java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                int d = 10;
+                int x = getWidth() - d - 4;
+                int y = 3;
+                g2.setColor(Color.WHITE);
+                g2.fillOval(x - 1, y - 1, d + 2, d + 2);
+                g2.setColor(new Color(0xE53935));
+                g2.fillOval(x, y, d, d);
+                g2.dispose();
+            }
+        }
     }
 }

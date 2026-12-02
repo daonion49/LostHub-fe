@@ -278,7 +278,16 @@ public final class ChatScreen implements Screen {
                 });
     }
 
-    private void renderRooms(List<ChatRoomInfo> rooms) {
+    private void renderRooms(List<ChatRoomInfo> allRooms) {
+        // 메시지가 한 번도 오가지 않은 방은 목록에서 숨긴다
+        List<ChatRoomInfo> rooms = new java.util.ArrayList<>();
+        for (ChatRoomInfo r : allRooms) {
+            boolean hasMessage = r.lastMessage != null && !r.lastMessage.isEmpty();
+            boolean opened = currentRoom != null && r.chatRoomId == currentRoom.chatRoomId;
+            if (hasMessage || opened) {
+                rooms.add(r);
+            }
+        }
         roomList.removeAll();
         rows.clear();
         if (rooms.isEmpty()) {

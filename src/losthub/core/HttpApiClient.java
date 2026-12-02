@@ -213,7 +213,8 @@ public final class HttpApiClient implements ApiClient {
     public List<Post> getContactedPosts() throws ApiException {
         List<Post> posts = new ArrayList<>();
         for (ChatRoomInfo room : getChatRooms()) {
-            if (!room.iAmInquirer || room.postDeleted) {
+            boolean noMessage = room.lastMessage == null || room.lastMessage.isEmpty();
+            if (!room.iAmInquirer || room.postDeleted || noMessage) {
                 continue;
             }
             try {
@@ -341,6 +342,7 @@ public final class HttpApiClient implements ApiClient {
         if (last != null) {
             r.lastMessage = Json.str(last, "content");
             r.lastMessageAt = Json.dateTime(last, "createdAt");
+            r.lastSenderId = Json.num(last, "senderId", 0); 
         }
         return r;
     }

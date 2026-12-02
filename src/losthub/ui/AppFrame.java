@@ -45,6 +45,7 @@ public final class AppFrame extends JFrame implements Nav, Navigator {
     private final JPanel content = new JPanel(cards);
     private final TopBar topBar = new TopBar(this);
     private final Map<String, Screen> screens = new LinkedHashMap<>();
+    private final ChatNotifier notifier = new ChatNotifier(this, topBar);
 
     private Screen showing;
     private String showingKey;
@@ -72,6 +73,7 @@ public final class AppFrame extends JFrame implements Nav, Navigator {
         register(SEARCH, new SearchScreen(this));
         register(CHAT, new ChatScreen(this));
 
+        notifier.start();   // 새 채팅 메시지 알림
         showLogin();
     }
 
@@ -98,9 +100,17 @@ public final class AppFrame extends JFrame implements Nav, Navigator {
         topBar.setVisible(next.showsTopBar());
         topBar.refresh(next.title());
         cards.show(content, key);
+        if (CHAT.equals(key)) {
+            notifier.markSeen();    // 채팅 화면에 들어오면 새 메시지 표시를 지운다
+        }
         next.onShow();
         content.revalidate();
         content.repaint();
+    }
+
+    /** 지금 채팅 화면을 보고 있는지(알림 판단에 쓴다). */
+    boolean isChatShowing() {
+        return CHAT.equals(showingKey);
     }
 
     /** 로그인이 필요한 화면으로 가기 전 검사(R-03, UC-01 E3). */
