@@ -33,6 +33,8 @@ public final class ImageLoader {
     private static final Map<String, BufferedImage> CACHE = new HashMap<>();
     /** 지금 내려받는 중인 주소와, 끝나면 받아 갈 사람들. */
     private static final Map<String, List<Consumer<BufferedImage>>> WAITING = new HashMap<>();
+    /** 글마다 받아 둔 사진 주소 목록. 같은 글을 다시 그릴 때 또 묻지 않는다. */
+    private static final Map<Long, List<String>> URLS = new HashMap<>();
 
     private ImageLoader() {
     }
@@ -65,6 +67,41 @@ public final class ImageLoader {
                 img -> consumer.accept(scale(img, width, height, false)),
                 () -> {
                     // 불러오지 못하면 호출한 쪽의 기본 그림을 그대로 둔다(UC-03 A4).
+                });
+    }
+
+    /**
+     * 글의 사진 주소를 먼저 받아 온 뒤 첫 장을 전달한다.
+     *
+     * <p>목록 조회는 글만 받아 바로 화면에 거는 대신 사진 주소를 비워 둔다.
+     * 카드는 뜬 다음 이 메서드로 제 사진을 채운다 — 사진을 기다리느라 목록이 늦게 뜨지 않는다.
+     * 사진이 없거나 실패하면 아무것도 전달하지 않고, 카드가 기본 그림을 그대로 둔다.
+     */
+    public static void loadCoverOfPost(long postId, int width, int height, Consumer<Image> consumer) {
+        List<String> known;
+        synchronized (URLS) {
+            known = URLS.get(postId);
+        }
+        if (known != null) {
+            if (!known.isEmpty()) {
+                loadCover(known.get(0), width, height, consumer);
+            }
+            return;
+        }
+        Async.run(
+                () -> Api.get().imageUrls(postId),
+                urls -> {
+                    synchronized (URLS) {
+                        URLS.put(postId, urls);
+                    }
+                    if (!urls.isEmpty()) {
+                        loadCover(urls.get(0), width, height, consumer);
+                    }
+                },
+                error -> {
+                    synchronized (URLS) {
+                        URLS.put(postId, new ArrayList<>());
+                    }
                 });
     }
 

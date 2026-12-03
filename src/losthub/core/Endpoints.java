@@ -30,6 +30,11 @@ public final class Endpoints {
         return POSTS + "/" + postId;
     }
 
+    /** 게시글의 사진 목록(GET). */
+    public static String images(long postId) {
+        return POSTS + "/" + postId + "/images";
+    }
+
     public static String messages(long chatRoomId) {
         return CHAT_ROOMS + "/" + chatRoomId + "/messages";
     }

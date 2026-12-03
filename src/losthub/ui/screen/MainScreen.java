@@ -70,6 +70,8 @@ public final class MainScreen implements Screen {
     private List<Post> loaded = new ArrayList<>();
     /** 늦게 도착한 응답이 새 목록을 덮어쓰지 않게 세는 번호. */
     private int loadSeq;
+    /** 첫 조회가 아직 오는 중인가. 그 사이 칩을 눌러도 '없음'이 아니라 '불러오는 중'을 보여 준다. */
+    private boolean loading;
 
     public MainScreen(Nav nav) {
         this.nav = nav;
@@ -78,7 +80,7 @@ public final class MainScreen implements Screen {
         categoryChips = new ChipBar<>(Arrays.asList(Category.choices()), c -> c.label, Category.ALL);
         categoryChips.onSelect(c -> {
             request.category(c);
-            render();           // 서버를 기다리지 않고 바로 보여 준다
+            chipChanged();
         });
 
         typeChips = new ChipBar<>(
@@ -86,7 +88,7 @@ public final class MainScreen implements Screen {
                 t -> t.label, TypeChoice.ALL);
         typeChips.onSelect(t -> {
             request.type(t.type);
-            render();           // 서버를 기다리지 않고 바로 보여 준다
+            chipChanged();
         });
 
         root.setBackground(Theme.BG);
@@ -226,6 +228,8 @@ public final class MainScreen implements Screen {
      * 칩 선택은 {@link #render()} 가 받아 둔 목록에서 바로 걸러 내므로 기다릴 일이 없다.
      */
     private void reload() {
+        loading = true;
+        long started = System.currentTimeMillis();
         if (loaded.isEmpty()) {
             list.showLoading();
             countLabel.setText("");
@@ -240,6 +244,13 @@ public final class MainScreen implements Screen {
                     loaded = posts.stream()
                             .filter(p -> !p.deleted)
                             .collect(Collectors.toList());
+                    loading = false;
+                    System.out.println("[LostHub] 목록 조회 완료: " + loaded.size() + "건, "
+                            + (System.currentTimeMillis() - started) + "ms");
+                    for (Post p : loaded) {
+                        System.out.println("[LostHub]   · " + p.title + " / 카테고리 " + p.category
+                                + " / 구분 " + p.type + " / 장소 " + p.place);
+                    }
                     render();
                 },
                 error -> {
@@ -247,16 +258,55 @@ public final class MainScreen implements Screen {
                         return;
                     }
                     loaded = new ArrayList<>();
+                    loading = false;
                     list.showError(error.getMessage());
                     nav.handleApiError(root, error);
                 });
     }
 
+    /**
+     * 칩을 고쳤을 때. 받아 둔 목록에서 바로 걸러 보여 주고(기다림 없음),
+     * 같은 조건을 서버에도 물어 결과가 오면 그것으로 바꾼다.
+     *
+     * <p>받아 둔 목록이 서버가 아는 전부가 아닐 수도 있어서 서버에게 한 번 더 묻는다.
+     * 화면은 이미 차 있으므로 늦게 와도 기다리는 느낌이 없다.
+     */
+    private void chipChanged() {
+        render();
+        int seq = ++loadSeq;
+        PostSearchRequest query = request.copy();
+        Async.run(
+                () -> Api.get().searchPosts(query),
+                posts -> {
+                    if (seq != loadSeq) {
+                        return;         // 그 사이 다른 칩을 눌렀다
+                    }
+                    List<Post> visible = posts.stream()
+                            .filter(p -> !p.deleted)
+                            .collect(Collectors.toList());
+                    System.out.println("[LostHub] 서버 확인: " + visible.size() + "건");
+                    list.setPosts(visible, emptyMessage());
+                    countLabel.setText(visible.isEmpty() ? "" : visible.size() + "건");
+                },
+                error -> {
+                    // 이미 걸러 낸 결과가 화면에 있으니 조용히 넘어간다.
+                    System.out.println("[LostHub] 서버 확인 실패: " + error.getMessage());
+                });
+    }
+
     /** 받아 둔 목록에서 지금 고른 칩에 맞는 글만 그린다(서버에 묻지 않는다). */
     private void render() {
+        if (loading && loaded.isEmpty()) {
+            list.showLoading();         // 아직 받는 중이다 — '없음'으로 오해하지 않게
+            countLabel.setText("");
+            return;
+        }
         List<Post> visible = loaded.stream()
                 .filter(this::matchesChips)
                 .collect(Collectors.toList());
+        System.out.println("[LostHub] 칩 선택 → 카테고리 " + request.category()
+                + ", 구분 " + request.type() + " : 받아 둔 " + loaded.size() + "건 중 "
+                + visible.size() + "건 표시");
         list.setPosts(visible, emptyMessage());
         countLabel.setText(visible.isEmpty() ? "" : visible.size() + "건");
     }

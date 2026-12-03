@@ -26,6 +26,9 @@ import losthub.model.PostSearchRequest;
  */
 public final class HttpApiClient implements ApiClient {
 
+    /** -Dlosthub.debug=true 로 키면 서버가 줄 원문을 콘솔에 찍는다. 문제를 보는 도중에만 쓴다. */
+    private static final boolean DEBUG = "true".equalsIgnoreCase(System.getProperty("losthub.debug"));
+
     private static final Duration TIMEOUT = Duration.ofSeconds(15);
 
     private final String baseUrl;
@@ -105,6 +108,24 @@ public final class HttpApiClient implements ApiClient {
             posts.add(Post.fromJson(Json.asObject(o)));
         }
         return posts;
+    }
+
+    /**
+     * 게시글의 사진 주소 목록. 카드는 화면에 걸린 뒤 이걸로 사진을 따로 채운다.
+     *
+     * <p>목록 조회 한 번에 사진까지 다 받으면 글마다 요국이 한 번씩 더 들어 목록이 늦게 뜨기 때문이다.
+     */
+    @Override
+    public List<String> imageUrls(long postId) throws ApiException {
+        String raw = send(request(Endpoints.images(postId)).GET().build());
+        List<String> urls = new ArrayList<>();
+        for (Object o : itemsOf(Json.parse(raw))) {
+            String url = Json.str(Json.asObject(o), "url");
+            if (url != null) {
+                urls.add(url);
+            }
+        }
+        return urls;
     }
 
     @Override
@@ -229,6 +250,12 @@ public final class HttpApiClient implements ApiClient {
                 .build();
         try {
             HttpResponse<String> res = http.send(withType, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (DEBUG) {
+                String body = res.body() == null ? "" : res.body();
+                System.out.println("[LostHub] " + request.method() + " " + request.uri()
+                        + " → " + res.statusCode() + " "
+                        + (body.length() > 1200 ? body.substring(0, 1200) + "…(생략)" : body));
+            }
             if (res.statusCode() / 100 == 2) {
                 return res.body();
             }
